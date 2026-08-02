@@ -70,4 +70,10 @@ public class SdtdServerConfigSpec implements Serializable {
 
     /** 自定义键值,后续扩展 */
     private Map<String, Object> extra;
+
+    /**
+     * serverconfig.xml 原始 property 键值(全量,含未映射到 typed 字段的属性)。
+     * 用于 from-instance 后保留未知属性,apply 时合并回写,避免往返丢失。
+     */
+    private Map<String, String> rawProperties;
 }

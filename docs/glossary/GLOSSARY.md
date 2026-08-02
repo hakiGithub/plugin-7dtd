@@ -69,20 +69,27 @@
 | 路径 | 用途 | 关联 ADR |
 |---|---|---|
 | `/api/plugin/sdtd/info` | 插件信息 + features | 脚手架 |
-| `/api/plugin/sdtd/server-configs` | serverconfig CRUD | ADR-0007 |
-| `/api/plugin/sdtd/server-configs/from-instance/{instanceId}` | 读实例 serverconfig.xml | ADR-0007 |
-| `/api/plugin/sdtd/server-configs/{name}/apply-to-instance/{instanceId}` | 写回实例 serverconfig.xml | ADR-0007 |
-| `/api/plugin/sdtd/players` | 玩家档案 CRUD | ADR-0012 (待写) |
-| `/api/plugin/sdtd/players/bans` | 封禁记录 CRUD | ADR-0012 |
-| `/api/plugin/sdtd/players/whitelist` | 白名单 CRUD | ADR-0012 |
-| `/api/plugin/sdtd/players/teleport` | 传送玩家（POST 输入玩家ID+坐标） | ADR-0012 |
-| `/api/plugin/sdtd/rcon/execute` | 执行 RCON 命令（透传宿主） | ADR-0011 |
+| `/api/plugin/sdtd/server-configs` | serverconfig 通用 CRUD | ADR-0007 |
+| `/api/plugin/sdtd/server-configs/instance/{instanceId}` | 读已存 Spec(GET) / 存草稿(PUT) | ADR-0007 ✅ |
+| `/api/plugin/sdtd/server-configs/instance/{instanceId}/from-instance` | 读实例 serverconfig.xml 并持久化 | ADR-0007 ✅ |
+| `/api/plugin/sdtd/server-configs/instance/{instanceId}/apply` | 合并写回实例 serverconfig.xml 并落盘 | ADR-0007 ✅ |
+| `/api/plugin/sdtd/server-configs/instance/{instanceId}/diff` | 对比实例文件 vs 已存 Spec | ADR-0007 ✅ |
+| `/api/plugin/sdtd/instances/{instanceId}/status` | 实例最新状态(透传 InstanceVO) | ADR-0001 ✅ |
+| `/api/plugin/sdtd/instances/{instanceId}/players` | 在线玩家列表(解析 listplayers) | ADR-0001 ✅ |
+| `/api/plugin/sdtd/instances/{instanceId}/blood-moon` | 血月信息(解析 gettime) | ADR-0001 ✅ |
+| `/api/plugin/sdtd/instances/{instanceId}/logs` | 最近日志 | ADR-0001 ✅ |
+| `/api/plugin/sdtd/rcon/execute` | 执行命令(透传宿主,不分级不审计) | ADR-0007 ✅ |
+| `/api/plugin/sdtd/rcon/info` | RCON 透传元信息 | ADR-0007 ✅ |
+| `/api/plugin/sdtd/web-dashboard/instance/{instanceId}` | M1 地图中心 WebDashboard 配置 CRUD | ADR-0006 ✅ |
+| `/api/plugin/sdtd/players` | 玩家档案 CRUD | ADR-0009 (待写) |
+| `/api/plugin/sdtd/players/bans` | 封禁记录 CRUD | ADR-0009 |
+| `/api/plugin/sdtd/players/whitelist` | 白名单 CRUD | ADR-0009 |
+| `/api/plugin/sdtd/players/teleport` | 传送玩家（POST 输入玩家ID+坐标） | ADR-0009 |
 | `/api/plugin/sdtd/scheduled-tasks` | M5 计划任务 CRUD | ADR-0004 |
 | `/api/plugin/sdtd/commands` | M4 指令配置 CRUD | ADR-0013 |
 | `/api/plugin/sdtd/wallets` | M4 玩家钱包 CRUD | ADR-0013 |
 | `/api/plugin/sdtd/mods` | M7 modlet 文件管理 | ADR-0005 |
-| `/api/plugin/sdtd/events/ingest` | CSMM modlet HTTP 事件上报入口 | ADR-0002 |
-| `/api/plugin/sdtd/web-dashboard-config` | M1 iframe 配置 CRUD | ADR-0006 |
+| `/api/plugin/sdtd/events/ingest` | CSMM modlet HTTP 事件上报入口 | ADR-0002 ✅ |
 
 ## 待补 ADR
 

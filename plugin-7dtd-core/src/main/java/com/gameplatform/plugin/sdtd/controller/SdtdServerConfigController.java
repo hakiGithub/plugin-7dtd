@@ -1,12 +1,12 @@
 package com.gameplatform.plugin.sdtd.controller;
 
 import com.gameplatform.plugin.api.ExtensionClient;
-import com.gameplatform.plugin.api.ListOptions;
 import com.gameplatform.plugin.api.exception.DuplicateExtensionException;
 import com.gameplatform.plugin.api.exception.ExtensionNotFoundException;
 import com.gameplatform.plugin.api.exception.OptimisticLockException;
 import com.gameplatform.plugin.sdtd.extension.SdtdServerConfig;
 import com.gameplatform.plugin.sdtd.extension.SdtdServerConfigSpec;
+import com.gameplatform.plugin.sdtd.service.SdtdServerConfigService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,9 +18,10 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * 七日杀服务器配置 CRUD 示例控制器。
+ * 七日杀服务器配置控制器 - 真实读写实例 serverconfig.xml(M1 配置做实)。
  * <p>
- * 演示 {@link ExtensionClient} 用法 - 持久化唯一入口,绑定 pluginId 自动隔离。
+ * 通用 CRUD 演示 {@link ExtensionClient}; 实例级端点经 {@link SdtdServerConfigService}
+ * 调用 {@code InstanceFileService} 解析/落盘 serverconfig.xml。
  * 路径前缀 {@code /api/plugin/sdtd/server-configs}。
  * </p>
  * <p>
@@ -37,10 +38,12 @@ import java.util.Optional;
 public class SdtdServerConfigController {
 
     private final ExtensionClient client;
+    private final SdtdServerConfigService configService;
 
     @Autowired
-    public SdtdServerConfigController(ExtensionClient client) {
+    public SdtdServerConfigController(ExtensionClient client, SdtdServerConfigService configService) {
         this.client = client;
+        this.configService = configService;
     }
 
     /** 列出全部配置(不分页) */
@@ -116,6 +119,42 @@ public class SdtdServerConfigController {
         } catch (ExtensionNotFoundException e) {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    // ============= 实例级端点(每实例一份配置,name=实例ID) =============
+
+    /** 读取已存 Spec(不存在返回 404) */
+    @GetMapping("/instance/{instanceId}")
+    public ResponseEntity<SdtdServerConfig> getByInstance(@PathVariable Long instanceId) {
+        return configService.getStored(instanceId)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /** 从实例 serverconfig.xml 读取并持久化 Spec(覆盖式) */
+    @PostMapping("/instance/{instanceId}/from-instance")
+    public ResponseEntity<SdtdServerConfig> fromInstance(@PathVariable Long instanceId) {
+        return ResponseEntity.ok(configService.fromInstance(instanceId));
+    }
+
+    /** 仅保存 Spec 草稿(不写实例文件) */
+    @PutMapping("/instance/{instanceId}")
+    public ResponseEntity<SdtdServerConfig> saveByInstance(@PathVariable Long instanceId,
+                                                           @RequestBody SdtdServerConfigSpec spec) {
+        return ResponseEntity.ok(configService.save(instanceId, spec));
+    }
+
+    /** 将 Spec 合并回 serverconfig.xml 并落盘到实例 */
+    @PostMapping("/instance/{instanceId}/apply")
+    public ResponseEntity<SdtdServerConfig> apply(@PathVariable Long instanceId,
+                                                  @RequestBody SdtdServerConfigSpec spec) {
+        return ResponseEntity.ok(configService.apply(instanceId, spec));
+    }
+
+    /** 对比实例当前 serverconfig.xml 与已存 Spec 的差异 */
+    @GetMapping("/instance/{instanceId}/diff")
+    public ResponseEntity<Map<String, Object>> diff(@PathVariable Long instanceId) {
+        return ResponseEntity.ok(configService.diff(instanceId));
     }
 
     // ============= 请求体 =============
