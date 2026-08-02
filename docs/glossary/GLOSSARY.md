@@ -88,7 +88,7 @@
 | `/api/plugin/sdtd/events/chat` | 聊天日志查询(按玩家/时间窗/最近N) | ADR-0012 ✅ |
 | `/api/plugin/sdtd/events/join-leave` | 进出日志查询 | ADR-0012 ✅ |
 | `/api/plugin/sdtd/events/kill-death` | 击杀/死亡日志查询 | ADR-0012 ✅ |
-| `/api/plugin/sdtd/scheduled-tasks` | M5 计划任务 CRUD | ADR-0004 |
+| `/api/plugin/sdtd/scheduled-tasks` | M5 计划任务 CRUD + 手动触发 | ADR-0014 ✅ |
 | `/api/plugin/sdtd/commands` | M4 指令配置 CRUD | ADR-0013 ✅ |
 | `/api/plugin/sdtd/wallets` | M4 玩家钱包 CRUD + 充值/扣费/余额 | ADR-0013 ✅ |
 | `/api/plugin/sdtd/command-decisions/check` | M4 指令执行决策(权限/冷却/余额) | ADR-0013 ✅ |
@@ -103,4 +103,5 @@
 - ADR-0010 ~ ADR-0011: 占位
 - ADR-0012: M3 事件查询（chat/join-leave/kill-death）— ✅ 已实现
 - ADR-0013: M4 指令配置 + 钱包 + 执行决策 — ✅ 已实现
-- ADR-0014 ~ ADR-0016: M5/M7 细节 ADR（占位，待实现时补）
+- ADR-0014: M5 计划任务调度（@Scheduled + SchedulingConfigurer + 宿主 TaskHandler）— ✅ 已实现
+- ADR-0015 ~ ADR-0016: M7 细节 ADR（占位，待实现时补）
