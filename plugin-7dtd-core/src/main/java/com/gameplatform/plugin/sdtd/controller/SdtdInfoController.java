@@ -1,5 +1,6 @@
 package com.gameplatform.plugin.sdtd.controller;
 
+import com.gameplatform.common.result.Result;
 import com.gameplatform.plugin.sdtd.SdtdExtension;
 import org.pf4j.Extension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,7 +35,7 @@ public class SdtdInfoController {
 
     /** 插件基本信息(gameCode/gameName/version/description) */
     @GetMapping
-    public Map<String, Object> info() {
+    public Result<Map<String, Object>> info() {
         Map<String, Object> result = new HashMap<>();
         result.put("gameCode", extension.getGameCode());
         result.put("gameName", extension.getGameName());
@@ -43,19 +44,19 @@ public class SdtdInfoController {
         result.put("basePackage", extension.getBasePackage());
         result.put("icon", extension.getIcon());
         result.put("frontendEntry", extension.getFrontendEntry());
-        return result;
+        return Result.success(result);
     }
 
     /** features map(决定宿主 buildDefaultMenus 生成的菜单) */
     @GetMapping("/features")
-    public Map<String, Object> features() {
+    public Result<Map<String, Object>> features() {
         Map<String, Object> manifest = extension.getManifest();
         Object features = manifest.get("features");
         if (features instanceof Map) {
             @SuppressWarnings("unchecked")
             Map<String, Object> cast = (Map<String, Object>) features;
-            return cast;
+            return Result.success(cast);
         }
-        return new HashMap<>();
+        return Result.success(new HashMap<>());
     }
 }

@@ -1,11 +1,11 @@
 package com.gameplatform.plugin.sdtd.controller;
 
+import com.gameplatform.common.result.Result;
 import com.gameplatform.plugin.api.ExtensionClient;
 import com.gameplatform.plugin.api.exception.ExtensionNotFoundException;
 import com.gameplatform.plugin.sdtd.extension.SdtdWebDashboardConfig;
 import com.gameplatform.plugin.sdtd.extension.SdtdWebDashboardConfigSpec;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Optional;
@@ -31,15 +31,15 @@ public class SdtdWebDashboardController {
 
     /** 读取某实例的 WebDashboard 配置 */
     @GetMapping("/instance/{instanceId}")
-    public ResponseEntity<SdtdWebDashboardConfig> get(@PathVariable Long instanceId) {
+    public Result<SdtdWebDashboardConfig> get(@PathVariable Long instanceId) {
         return client.get(SdtdWebDashboardConfig.class, String.valueOf(instanceId))
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .map(Result::success)
+                .orElseGet(() -> Result.fail("资源不存在"));
     }
 
     /** 新建/覆盖保存 */
     @PostMapping("/instance/{instanceId}")
-    public ResponseEntity<SdtdWebDashboardConfig> create(@PathVariable Long instanceId,
+    public Result<SdtdWebDashboardConfig> create(@PathVariable Long instanceId,
                                                          @RequestBody SdtdWebDashboardConfigSpec spec) {
         spec.setInstanceId(instanceId);
         SdtdWebDashboardConfig cfg = SdtdWebDashboardConfig.builder()
@@ -48,17 +48,17 @@ public class SdtdWebDashboardController {
                 .spec(spec)
                 .build();
         client.create(cfg);
-        return ResponseEntity.ok(
+        return Result.success(
                 client.get(SdtdWebDashboardConfig.class, String.valueOf(instanceId)).orElse(cfg));
     }
 
     /** 更新(需带 version 乐观锁) */
     @PutMapping("/instance/{instanceId}")
-    public ResponseEntity<SdtdWebDashboardConfig> update(@PathVariable Long instanceId,
+    public Result<SdtdWebDashboardConfig> update(@PathVariable Long instanceId,
                                                          @RequestBody UpdateRequest req) {
         Optional<SdtdWebDashboardConfig> opt = client.get(SdtdWebDashboardConfig.class, String.valueOf(instanceId));
         if (opt.isEmpty()) {
-            return ResponseEntity.notFound().build();
+            return Result.fail("资源不存在");
         }
         SdtdWebDashboardConfig existing = opt.get();
         req.getSpec().setInstanceId(instanceId);
@@ -70,18 +70,18 @@ public class SdtdWebDashboardController {
                 .spec(req.getSpec())
                 .build();
         client.update(toUpdate);
-        return ResponseEntity.ok(
+        return Result.success(
                 client.get(SdtdWebDashboardConfig.class, String.valueOf(instanceId)).orElse(toUpdate));
     }
 
     /** 删除 */
     @DeleteMapping("/instance/{instanceId}")
-    public ResponseEntity<Void> delete(@PathVariable Long instanceId) {
+    public Result<Void> delete(@PathVariable Long instanceId) {
         try {
             client.delete(SdtdWebDashboardConfig.class, String.valueOf(instanceId));
-            return ResponseEntity.noContent().build();
+            return Result.success();
         } catch (ExtensionNotFoundException e) {
-            return ResponseEntity.notFound().build();
+            return Result.fail("资源不存在");
         }
     }
 

@@ -1,12 +1,12 @@
 package com.gameplatform.plugin.sdtd.controller;
 
+import com.gameplatform.common.result.Result;
 import com.gameplatform.plugin.api.ExtensionClient;
 import com.gameplatform.plugin.api.ListOptions;
 import com.gameplatform.plugin.api.exception.ExtensionNotFoundException;
 import com.gameplatform.plugin.sdtd.extension.SdtdPlayerProfile;
 import com.gameplatform.plugin.sdtd.extension.SdtdPlayerProfileSpec;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -33,23 +33,23 @@ public class SdtdPlayerProfileController {
 
     /** 列出全部玩家档案 */
     @GetMapping
-    public ResponseEntity<List<SdtdPlayerProfile>> list() {
-        return ResponseEntity.ok(client.list(SdtdPlayerProfile.class, ListOptions.builder().build()));
+    public Result<List<SdtdPlayerProfile>> list() {
+        return Result.success(client.list(SdtdPlayerProfile.class, ListOptions.builder().build()));
     }
 
     /** 按 SteamID 查询单个档案 */
     @GetMapping("/{steamId}")
-    public ResponseEntity<SdtdPlayerProfile> get(@PathVariable String steamId) {
+    public Result<SdtdPlayerProfile> get(@PathVariable String steamId) {
         return client.get(SdtdPlayerProfile.class, steamId)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .map(Result::success)
+                .orElseGet(() -> Result.fail("资源不存在"));
     }
 
     /** 创建玩家档案(name = steamId) */
     @PostMapping
-    public ResponseEntity<SdtdPlayerProfile> create(@RequestBody SdtdPlayerProfileSpec spec) {
+    public Result<SdtdPlayerProfile> create(@RequestBody SdtdPlayerProfileSpec spec) {
         if (spec.getSteamId() == null || spec.getSteamId().isBlank()) {
-            return ResponseEntity.badRequest().build();
+            return Result.fail("steamId 不能为空");
         }
         SdtdPlayerProfile profile = SdtdPlayerProfile.builder()
                 .name(spec.getSteamId())
@@ -57,17 +57,17 @@ public class SdtdPlayerProfileController {
                 .spec(spec)
                 .build();
         client.create(profile);
-        return ResponseEntity.ok(
+        return Result.success(
                 client.get(SdtdPlayerProfile.class, spec.getSteamId()).orElse(profile));
     }
 
     /** 更新档案(需带 version 乐观锁) */
     @PutMapping("/{steamId}")
-    public ResponseEntity<SdtdPlayerProfile> update(@PathVariable String steamId,
+    public Result<SdtdPlayerProfile> update(@PathVariable String steamId,
                                                     @RequestBody UpdateRequest req) {
         Optional<SdtdPlayerProfile> opt = client.get(SdtdPlayerProfile.class, steamId);
         if (opt.isEmpty()) {
-            return ResponseEntity.notFound().build();
+            return Result.fail("资源不存在");
         }
         SdtdPlayerProfile existing = opt.get();
         SdtdPlayerProfile toUpdate = SdtdPlayerProfile.builder()
@@ -78,28 +78,28 @@ public class SdtdPlayerProfileController {
                 .spec(req.getSpec())
                 .build();
         client.update(toUpdate);
-        return ResponseEntity.ok(
+        return Result.success(
                 client.get(SdtdPlayerProfile.class, steamId).orElse(toUpdate));
     }
 
     /** 删除档案 */
     @DeleteMapping("/{steamId}")
-    public ResponseEntity<Void> delete(@PathVariable String steamId) {
+    public Result<Void> delete(@PathVariable String steamId) {
         try {
             client.delete(SdtdPlayerProfile.class, steamId);
-            return ResponseEntity.noContent().build();
+            return Result.success();
         } catch (ExtensionNotFoundException e) {
-            return ResponseEntity.notFound().build();
+            return Result.fail("资源不存在");
         }
     }
 
     /** 累计在线时长(秒),用于 modlet 进出事件补偿或手动修正 */
     @PostMapping("/{steamId}/playtime")
-    public ResponseEntity<SdtdPlayerProfile> addPlaytime(@PathVariable String steamId,
+    public Result<SdtdPlayerProfile> addPlaytime(@PathVariable String steamId,
                                                          @RequestBody PlaytimeRequest req) {
         Optional<SdtdPlayerProfile> opt = client.get(SdtdPlayerProfile.class, steamId);
         if (opt.isEmpty()) {
-            return ResponseEntity.notFound().build();
+            return Result.fail("资源不存在");
         }
         SdtdPlayerProfile existing = opt.get();
         SdtdPlayerProfileSpec spec = existing.getSpec();
@@ -114,7 +114,7 @@ public class SdtdPlayerProfileController {
                 .spec(spec)
                 .build();
         client.update(toUpdate);
-        return ResponseEntity.ok(
+        return Result.success(
                 client.get(SdtdPlayerProfile.class, steamId).orElse(toUpdate));
     }
 

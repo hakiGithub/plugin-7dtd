@@ -1,8 +1,8 @@
 package com.gameplatform.plugin.sdtd.controller;
 
+import com.gameplatform.common.result.Result;
 import com.gameplatform.plugin.api.InstanceQueryService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -40,29 +40,29 @@ public class SdtdInstanceStatusController {
 
     /** 实例最新状态(透传宿主 InstanceVO) */
     @GetMapping("/{instanceId}/status")
-    public ResponseEntity<Object> status(@PathVariable Long instanceId) {
-        return ResponseEntity.ok(instanceQueryService.getInstanceStatus(instanceId));
+    public Result<Object> status(@PathVariable Long instanceId) {
+        return Result.success(instanceQueryService.getInstanceStatus(instanceId));
     }
 
     /** 在线玩家列表 - 解析 listplayers 输出 */
     @GetMapping("/{instanceId}/players")
-    public ResponseEntity<List<PlayerEntry>> players(@PathVariable Long instanceId) {
+    public Result<List<PlayerEntry>> players(@PathVariable Long instanceId) {
         String out = instanceQueryService.executeCommand(instanceId, "listplayers");
-        return ResponseEntity.ok(parsePlayers(out));
+        return Result.success(parsePlayers(out));
     }
 
     /** 血月信息 - 解析 gettime 取当前天数 */
     @GetMapping("/{instanceId}/blood-moon")
-    public ResponseEntity<Map<String, Object>> bloodMoon(@PathVariable Long instanceId) {
+    public Result<Map<String, Object>> bloodMoon(@PathVariable Long instanceId) {
         String out = instanceQueryService.executeCommand(instanceId, "gettime");
-        return ResponseEntity.ok(parseBloodMoon(out));
+        return Result.success(parseBloodMoon(out));
     }
 
     /** 最近日志(默认 200 行) */
     @GetMapping("/{instanceId}/logs")
-    public ResponseEntity<String> logs(@PathVariable Long instanceId,
+    public Result<String> logs(@PathVariable Long instanceId,
                                        @RequestParam(defaultValue = "200") int lines) {
-        return ResponseEntity.ok(instanceQueryService.getInstanceLogs(instanceId, lines));
+        return Result.success(instanceQueryService.getInstanceLogs(instanceId, lines));
     }
 
     // ============= 解析 =============

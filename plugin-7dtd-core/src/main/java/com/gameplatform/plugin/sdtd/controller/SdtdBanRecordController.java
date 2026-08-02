@@ -1,5 +1,6 @@
 package com.gameplatform.plugin.sdtd.controller;
 
+import com.gameplatform.common.result.Result;
 import com.gameplatform.plugin.api.ExtensionClient;
 import com.gameplatform.plugin.api.InstanceQueryService;
 import com.gameplatform.plugin.api.ListOptions;
@@ -7,7 +8,6 @@ import com.gameplatform.plugin.api.exception.ExtensionNotFoundException;
 import com.gameplatform.plugin.sdtd.extension.SdtdBanRecord;
 import com.gameplatform.plugin.sdtd.extension.SdtdBanRecordSpec;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
@@ -41,23 +41,23 @@ public class SdtdBanRecordController {
     }
 
     @GetMapping
-    public ResponseEntity<List<SdtdBanRecord>> list() {
-        return ResponseEntity.ok(client.list(SdtdBanRecord.class, ListOptions.builder().build()));
+    public Result<List<SdtdBanRecord>> list() {
+        return Result.success(client.list(SdtdBanRecord.class, ListOptions.builder().build()));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<SdtdBanRecord> get(@PathVariable String id) {
+    public Result<SdtdBanRecord> get(@PathVariable String id) {
         return client.get(SdtdBanRecord.class, id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .map(Result::success)
+                .orElseGet(() -> Result.fail("资源不存在"));
     }
 
     /** 创建封禁记录; apply=true 时同步执行 RCON ban(需提供 instanceId) */
     @PostMapping
-    public ResponseEntity<?> create(@RequestBody BanCreateRequest req) {
+    public Result<?> create(@RequestBody BanCreateRequest req) {
         SdtdBanRecordSpec spec = req.getSpec();
         if (spec == null || spec.getTargetValue() == null || spec.getTargetValue().isBlank()) {
-            return ResponseEntity.badRequest().body("targetValue required");
+            return Result.fail("targetValue required");
         }
         if (spec.getBannedAt() == null) spec.setBannedAt(System.currentTimeMillis());
         SdtdBanRecord record = SdtdBanRecord.builder()
@@ -74,14 +74,14 @@ public class SdtdBanRecordController {
             result.put("rcon", doBan(req.getInstanceId(), spec.getTargetValue(),
                     spec.getDurationSeconds(), spec.getReason()));
         }
-        return ResponseEntity.ok(result);
+        return Result.success(result);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<SdtdBanRecord> update(@PathVariable String id,
+    public Result<SdtdBanRecord> update(@PathVariable String id,
                                                 @RequestBody BanUpdateRequest req) {
         Optional<SdtdBanRecord> opt = client.get(SdtdBanRecord.class, id);
-        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        if (opt.isEmpty()) return Result.fail("资源不存在");
         SdtdBanRecord existing = opt.get();
         SdtdBanRecord toUpdate = SdtdBanRecord.builder()
                 .id(existing.getId())
@@ -91,16 +91,16 @@ public class SdtdBanRecordController {
                 .spec(req.getSpec())
                 .build();
         client.update(toUpdate);
-        return ResponseEntity.ok(client.get(SdtdBanRecord.class, id).orElse(toUpdate));
+        return Result.success(client.get(SdtdBanRecord.class, id).orElse(toUpdate));
     }
 
     /** 删除记录; unban=true 时同步执行 RCON ban remove */
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> delete(@PathVariable String id,
+    public Result<?> delete(@PathVariable String id,
                                     @RequestParam(required = false) Long instanceId,
                                     @RequestParam(defaultValue = "false") boolean unban) {
         Optional<SdtdBanRecord> opt = client.get(SdtdBanRecord.class, id);
-        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        if (opt.isEmpty()) return Result.fail("资源不存在");
         SdtdBanRecord existing = opt.get();
         Map<String, Object> result = new LinkedHashMap<>();
         if (unban && instanceId != null) {
@@ -112,26 +112,26 @@ public class SdtdBanRecordController {
         } catch (ExtensionNotFoundException e) {
             result.put("deleted", false);
         }
-        return ResponseEntity.ok(result);
+        return Result.success(result);
     }
 
     /** 主动对实例执行 RCON ban(不持久化) */
     @PostMapping("/execute")
-    public ResponseEntity<Map<String, Object>> executeBan(@RequestBody BanExecuteRequest req) {
+    public Result<Map<String, Object>> executeBan(@RequestBody BanExecuteRequest req) {
         if (req.getInstanceId() == null || req.getTargetValue() == null) {
-            return ResponseEntity.badRequest().build();
+            return Result.fail("instanceId 与 targetValue 必填");
         }
-        return ResponseEntity.ok(doBan(req.getInstanceId(), req.getTargetValue(),
+        return Result.success(doBan(req.getInstanceId(), req.getTargetValue(),
                 req.getDurationSeconds(), req.getReason()));
     }
 
     /** 主动对实例执行 RCON ban remove(不持久化) */
     @PostMapping("/execute-remove")
-    public ResponseEntity<Map<String, Object>> executeUnban(@RequestBody BanExecuteRequest req) {
+    public Result<Map<String, Object>> executeUnban(@RequestBody BanExecuteRequest req) {
         if (req.getInstanceId() == null || req.getTargetValue() == null) {
-            return ResponseEntity.badRequest().build();
+            return Result.fail("instanceId 与 targetValue 必填");
         }
-        return ResponseEntity.ok(doUnban(req.getInstanceId(), req.getTargetValue()));
+        return Result.success(doUnban(req.getInstanceId(), req.getTargetValue()));
     }
 
     // ============= 内部 =============

@@ -1,5 +1,6 @@
 package com.gameplatform.plugin.sdtd.controller;
 
+import com.gameplatform.common.result.Result;
 import com.gameplatform.plugin.sdtd.service.SdtdCommandDecisionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -28,7 +29,7 @@ public class SdtdCommandDecisionController {
     }
 
     @PostMapping("/check")
-    public Map<String, Object> check(@RequestBody Map<String, Object> body) {
+    public Result<Map<String, Object>> check(@RequestBody Map<String, Object> body) {
         long instanceId = asLong(body.get("instanceId"), 0L);
         String commandName = (String) body.get("commandName");
         String playerId = (String) body.get("playerId");
@@ -36,28 +37,22 @@ public class SdtdCommandDecisionController {
         int playerPermissionLevel = (int) asLong(body.get("playerPermissionLevel"), 0L);
 
         if (commandName == null || playerId == null) {
-            Map<String, Object> err = new java.util.HashMap<>();
-            err.put("allowed", false);
-            err.put("reason", "commandName 与 playerId 必填");
-            return err;
+            return Result.fail("commandName 与 playerId 必填");
         }
-        return decisionService.check(instanceId, commandName, playerId, playerName, playerPermissionLevel);
+        return Result.success(decisionService.check(instanceId, commandName, playerId, playerName, playerPermissionLevel));
     }
 
     @PostMapping("/confirm")
-    public Map<String, Object> confirm(@RequestBody Map<String, Object> body) {
+    public Result<Map<String, Object>> confirm(@RequestBody Map<String, Object> body) {
         long instanceId = asLong(body.get("instanceId"), 0L);
         String commandName = (String) body.get("commandName");
         String playerId = (String) body.get("playerId");
         String playerName = (String) body.getOrDefault("playerName", playerId);
 
         if (commandName == null || playerId == null) {
-            Map<String, Object> err = new java.util.HashMap<>();
-            err.put("success", false);
-            err.put("reason", "commandName 与 playerId 必填");
-            return err;
+            return Result.fail("commandName 与 playerId 必填");
         }
-        return decisionService.confirm(instanceId, commandName, playerId, playerName);
+        return Result.success(decisionService.confirm(instanceId, commandName, playerId, playerName));
     }
 
     private long asLong(Object o, long def) {

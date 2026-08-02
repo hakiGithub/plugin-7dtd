@@ -1,8 +1,8 @@
 package com.gameplatform.plugin.sdtd.controller;
 
+import com.gameplatform.common.result.Result;
 import com.gameplatform.plugin.api.InstanceQueryService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
@@ -28,10 +28,10 @@ public class SdtdTeleportController {
     }
 
     @PostMapping
-    public ResponseEntity<Map<String, Object>> teleport(@RequestBody TeleportRequest req) {
+    public Result<Map<String, Object>> teleport(@RequestBody TeleportRequest req) {
         if (req.getInstanceId() == null || req.getPlayerName() == null
                 || req.getX() == null || req.getY() == null || req.getZ() == null) {
-            return ResponseEntity.badRequest().build();
+            return Result.fail("缺少必填参数: instanceId, playerName, x, y, z");
         }
         String cmd = String.format("tele %s %d %d %d",
                 req.getPlayerName(), req.getX(), req.getY(), req.getZ());
@@ -44,7 +44,7 @@ public class SdtdTeleportController {
             m.put("success", false);
             m.put("error", e.getMessage());
         }
-        return ResponseEntity.ok(m);
+        return Result.success(m);
     }
 
     // ============= 请求体 =============

@@ -1,8 +1,8 @@
 package com.gameplatform.plugin.sdtd.controller;
 
+import com.gameplatform.common.result.Result;
 import com.gameplatform.plugin.api.InstanceQueryService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
@@ -28,25 +28,25 @@ public class SdtdRconController {
 
     /** 透传执行一条命令,返回游戏端输出文本 */
     @PostMapping("/execute")
-    public ResponseEntity<Map<String, Object>> execute(@RequestBody ExecuteRequest req) {
+    public Result<Map<String, Object>> execute(@RequestBody ExecuteRequest req) {
         if (req.getInstanceId() == null || req.getCommand() == null || req.getCommand().isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "instanceId and command are required"));
+            return Result.fail("instanceId and command are required");
         }
         String output = instanceQueryService.executeCommand(req.getInstanceId(), req.getCommand());
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("instanceId", req.getInstanceId());
         result.put("command", req.getCommand());
         result.put("output", output);
-        return ResponseEntity.ok(result);
+        return Result.success(result);
     }
 
     /** RCON 透传元信息(协议说明,非实际连接配置) */
     @GetMapping("/info")
-    public ResponseEntity<Map<String, Object>> info() {
+    public Result<Map<String, Object>> info() {
         Map<String, Object> info = new LinkedHashMap<>();
         info.put("protocol", "host-executeCommand");
         info.put("note", "命令由宿主实例通道(telnet/RCON/控制台)执行,插件仅作 HTTP 透传,不分级不审计");
-        return ResponseEntity.ok(info);
+        return Result.success(info);
     }
 
     // ============= 请求体 =============

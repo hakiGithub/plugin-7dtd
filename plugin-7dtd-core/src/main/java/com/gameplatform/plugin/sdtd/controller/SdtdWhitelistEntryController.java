@@ -1,5 +1,6 @@
 package com.gameplatform.plugin.sdtd.controller;
 
+import com.gameplatform.common.result.Result;
 import com.gameplatform.plugin.api.ExtensionClient;
 import com.gameplatform.plugin.api.InstanceQueryService;
 import com.gameplatform.plugin.api.ListOptions;
@@ -7,7 +8,6 @@ import com.gameplatform.plugin.api.exception.ExtensionNotFoundException;
 import com.gameplatform.plugin.sdtd.extension.SdtdWhitelistEntry;
 import com.gameplatform.plugin.sdtd.extension.SdtdWhitelistEntrySpec;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
@@ -37,22 +37,22 @@ public class SdtdWhitelistEntryController {
     }
 
     @GetMapping
-    public ResponseEntity<List<SdtdWhitelistEntry>> list() {
-        return ResponseEntity.ok(client.list(SdtdWhitelistEntry.class, ListOptions.builder().build()));
+    public Result<List<SdtdWhitelistEntry>> list() {
+        return Result.success(client.list(SdtdWhitelistEntry.class, ListOptions.builder().build()));
     }
 
     @GetMapping("/{steamId}")
-    public ResponseEntity<SdtdWhitelistEntry> get(@PathVariable String steamId) {
+    public Result<SdtdWhitelistEntry> get(@PathVariable String steamId) {
         return client.get(SdtdWhitelistEntry.class, steamId)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .map(Result::success)
+                .orElseGet(() -> Result.fail("资源不存在"));
     }
 
     @PostMapping
-    public ResponseEntity<?> create(@RequestBody WhitelistCreateRequest req) {
+    public Result<?> create(@RequestBody WhitelistCreateRequest req) {
         SdtdWhitelistEntrySpec spec = req.getSpec();
         if (spec == null || spec.getSteamId() == null || spec.getSteamId().isBlank()) {
-            return ResponseEntity.badRequest().body("steamId required");
+            return Result.fail("steamId required");
         }
         if (spec.getAddedAt() == null) spec.setAddedAt(System.currentTimeMillis());
         SdtdWhitelistEntry entry = SdtdWhitelistEntry.builder()
@@ -68,14 +68,14 @@ public class SdtdWhitelistEntryController {
         if (Boolean.TRUE.equals(req.getApply()) && req.getInstanceId() != null) {
             result.put("rcon", exec(req.getInstanceId(), "whitelist add " + spec.getSteamId()));
         }
-        return ResponseEntity.ok(result);
+        return Result.success(result);
     }
 
     @PutMapping("/{steamId}")
-    public ResponseEntity<SdtdWhitelistEntry> update(@PathVariable String steamId,
+    public Result<SdtdWhitelistEntry> update(@PathVariable String steamId,
                                                      @RequestBody WhitelistUpdateRequest req) {
         Optional<SdtdWhitelistEntry> opt = client.get(SdtdWhitelistEntry.class, steamId);
-        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        if (opt.isEmpty()) return Result.fail("资源不存在");
         SdtdWhitelistEntry existing = opt.get();
         SdtdWhitelistEntry toUpdate = SdtdWhitelistEntry.builder()
                 .id(existing.getId())
@@ -85,15 +85,15 @@ public class SdtdWhitelistEntryController {
                 .spec(req.getSpec())
                 .build();
         client.update(toUpdate);
-        return ResponseEntity.ok(client.get(SdtdWhitelistEntry.class, steamId).orElse(toUpdate));
+        return Result.success(client.get(SdtdWhitelistEntry.class, steamId).orElse(toUpdate));
     }
 
     @DeleteMapping("/{steamId}")
-    public ResponseEntity<?> delete(@PathVariable String steamId,
+    public Result<?> delete(@PathVariable String steamId,
                                     @RequestParam(required = false) Long instanceId,
                                     @RequestParam(defaultValue = "false") boolean remove) {
         Optional<SdtdWhitelistEntry> opt = client.get(SdtdWhitelistEntry.class, steamId);
-        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        if (opt.isEmpty()) return Result.fail("资源不存在");
         Map<String, Object> result = new LinkedHashMap<>();
         if (remove && instanceId != null) {
             result.put("rcon", exec(instanceId, "whitelist remove " + steamId));
@@ -104,25 +104,25 @@ public class SdtdWhitelistEntryController {
         } catch (ExtensionNotFoundException e) {
             result.put("deleted", false);
         }
-        return ResponseEntity.ok(result);
+        return Result.success(result);
     }
 
     /** 主动对实例执行 RCON whitelist add(不持久化) */
     @PostMapping("/execute-add")
-    public ResponseEntity<Map<String, Object>> executeAdd(@RequestBody WhitelistExecuteRequest req) {
+    public Result<Map<String, Object>> executeAdd(@RequestBody WhitelistExecuteRequest req) {
         if (req.getInstanceId() == null || req.getSteamId() == null) {
-            return ResponseEntity.badRequest().build();
+            return Result.fail("instanceId 与 steamId 必填");
         }
-        return ResponseEntity.ok(exec(req.getInstanceId(), "whitelist add " + req.getSteamId()));
+        return Result.success(exec(req.getInstanceId(), "whitelist add " + req.getSteamId()));
     }
 
     /** 主动对实例执行 RCON whitelist remove(不持久化) */
     @PostMapping("/execute-remove")
-    public ResponseEntity<Map<String, Object>> executeRemove(@RequestBody WhitelistExecuteRequest req) {
+    public Result<Map<String, Object>> executeRemove(@RequestBody WhitelistExecuteRequest req) {
         if (req.getInstanceId() == null || req.getSteamId() == null) {
-            return ResponseEntity.badRequest().build();
+            return Result.fail("instanceId 与 steamId 必填");
         }
-        return ResponseEntity.ok(exec(req.getInstanceId(), "whitelist remove " + req.getSteamId()));
+        return Result.success(exec(req.getInstanceId(), "whitelist remove " + req.getSteamId()));
     }
 
     private Map<String, Object> exec(Long instanceId, String command) {

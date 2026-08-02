@@ -1,5 +1,6 @@
 package com.gameplatform.plugin.sdtd.controller;
 
+import com.gameplatform.common.result.Result;
 import com.gameplatform.plugin.api.ExtensionClient;
 import com.gameplatform.plugin.api.ListOptions;
 import com.gameplatform.plugin.api.exception.DuplicateExtensionException;
@@ -9,12 +10,9 @@ import com.gameplatform.plugin.sdtd.extension.SdtdScheduledTask;
 import com.gameplatform.plugin.sdtd.extension.SdtdScheduledTaskSpec;
 import com.gameplatform.plugin.sdtd.scheduler.SdtdTaskScheduler;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -38,24 +36,24 @@ public class SdtdScheduledTaskController {
     }
 
     @GetMapping
-    public List<SdtdScheduledTask> list() {
-        return client.listAll(SdtdScheduledTask.class);
+    public Result<List<SdtdScheduledTask>> list() {
+        return Result.success(client.listAll(SdtdScheduledTask.class));
     }
 
     @GetMapping("/{name}")
-    public ResponseEntity<SdtdScheduledTask> get(@PathVariable String name) {
+    public Result<SdtdScheduledTask> get(@PathVariable String name) {
         return client.get(SdtdScheduledTask.class, name)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .map(Result::success)
+                .orElseGet(() -> Result.fail("资源不存在"));
     }
 
     @PostMapping
-    public ResponseEntity<?> create(@RequestBody SdtdScheduledTaskSpec spec) {
+    public Result<?> create(@RequestBody SdtdScheduledTaskSpec spec) {
         if (spec.getCron() == null || spec.getCron().isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "cron 必填"));
+            return Result.fail("cron 必填");
         }
         if (spec.getInstanceId() == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "instanceId 必填"));
+            return Result.fail("instanceId 必填");
         }
         String name = spec.getDisplayName() == null
                 ? ("task-" + System.currentTimeMillis()) : spec.getDisplayName();
@@ -67,54 +65,52 @@ public class SdtdScheduledTaskController {
         try {
             SdtdScheduledTask created = client.create(task);
             scheduler.refreshAll();
-            return ResponseEntity.status(HttpStatus.CREATED).body(created);
+            return Result.success(created);
         } catch (DuplicateExtensionException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("error", "任务名已存在: " + name));
+            return Result.fail("资源冲突: 已存在");
         }
     }
 
     @PutMapping("/{name}")
-    public ResponseEntity<?> update(@PathVariable String name,
+    public Result<?> update(@PathVariable String name,
                                     @RequestBody SdtdScheduledTaskSpec spec) {
         Optional<SdtdScheduledTask> opt = client.get(SdtdScheduledTask.class, name);
         if (opt.isEmpty()) {
-            return ResponseEntity.notFound().build();
+            return Result.fail("资源不存在");
         }
         SdtdScheduledTask existing = opt.get();
         existing.setSpec(spec);
         try {
             SdtdScheduledTask updated = client.update(existing);
             scheduler.refreshAll();
-            return ResponseEntity.ok(updated);
+            return Result.success(updated);
         } catch (OptimisticLockException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("error", "并发修改冲突,请重新获取后重试"));
+            return Result.fail("资源冲突: 已存在");
         }
     }
 
     @DeleteMapping("/{name}")
-    public ResponseEntity<Void> delete(@PathVariable String name) {
+    public Result<Void> delete(@PathVariable String name) {
         try {
             client.delete(SdtdScheduledTask.class, name);
             scheduler.refreshAll();
-            return ResponseEntity.noContent().build();
+            return Result.success();
         } catch (ExtensionNotFoundException e) {
-            return ResponseEntity.notFound().build();
+            return Result.fail("资源不存在");
         }
     }
 
     /** 立即手动触发一次(提交一次性宿主任务,不走 cron) */
     @PostMapping("/{name}/trigger")
-    public ResponseEntity<?> triggerNow(@PathVariable String name) {
+    public Result<?> triggerNow(@PathVariable String name) {
         try {
             String taskId = scheduler.triggerNowByName(name);
             if (taskId == null) {
-                return ResponseEntity.notFound().build();
+                return Result.fail("资源不存在");
             }
-            return ResponseEntity.accepted().body(Map.of("accepted", true, "taskId", taskId));
+            return Result.success(java.util.Map.of("accepted", true, "taskId", taskId));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return Result.fail(e.getMessage() != null ? e.getMessage() : "参数错误");
         }
     }
 }

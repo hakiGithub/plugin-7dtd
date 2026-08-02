@@ -1,6 +1,6 @@
 package com.gameplatform.plugin.sdtd.controller;
 
-import com.gameplatform.plugin.api.Result;
+import com.gameplatform.common.result.Result;
 import com.gameplatform.plugin.sdtd.extension.event.SdtdChatLogSpec;
 import com.gameplatform.plugin.sdtd.extension.event.SdtdJoinLeaveLogSpec;
 import com.gameplatform.plugin.sdtd.extension.event.SdtdKillDeathLogSpec;

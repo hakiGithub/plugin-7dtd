@@ -1,9 +1,8 @@
 package com.gameplatform.plugin.sdtd.controller;
 
+import com.gameplatform.common.result.Result;
 import com.gameplatform.plugin.sdtd.service.SdtdModletService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -29,75 +28,73 @@ public class SdtdModletController {
     }
 
     @GetMapping
-    public List<Map<String, Object>> list(@RequestParam long instanceId) {
-        return modletService.listInstalled(instanceId);
+    public Result<List<Map<String, Object>>> list(@RequestParam long instanceId) {
+        return Result.success(modletService.listInstalled(instanceId));
     }
 
     @GetMapping("/catalog")
-    public List<SdtdModletService.CatalogItem> catalog() {
-        return modletService.listCatalog();
+    public Result<List<SdtdModletService.CatalogItem>> catalog() {
+        return Result.success(modletService.listCatalog());
     }
 
     @PostMapping("/upload")
-    public ResponseEntity<?> upload(@RequestParam long instanceId,
+    public Result<?> upload(@RequestParam long instanceId,
                                     @RequestParam(required = false) String modletName,
                                     @RequestParam("file") MultipartFile file) {
         try {
             String name = modletService.deployZip(instanceId, file, modletName);
-            return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(Map.of("deployed", true, "name", name));
+            return Result.success(Map.of("deployed", true, "name", name));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return Result.fail(e.getMessage() != null ? e.getMessage() : "服务器内部错误");
         }
     }
 
     @PostMapping("/install")
-    public ResponseEntity<?> installFromCatalog(@RequestParam long instanceId,
+    public Result<?> installFromCatalog(@RequestParam long instanceId,
                                                 @RequestParam String catalogId) {
         try {
             String name = modletService.installFromCatalog(instanceId, catalogId);
-            return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(Map.of("installed", true, "name", name));
+            return Result.success(Map.of("installed", true, "name", name));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return Result.fail(e.getMessage() != null ? e.getMessage() : "服务器内部错误");
         }
     }
 
     @DeleteMapping("/{name}")
-    public ResponseEntity<?> delete(@RequestParam long instanceId,
+    public Result<?> delete(@RequestParam long instanceId,
                                     @PathVariable String name) {
         try {
             modletService.deleteModlet(instanceId, name);
-            return ResponseEntity.noContent().build();
+            return Result.success();
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return Result.fail(e.getMessage() != null ? e.getMessage() : "服务器内部错误");
         }
     }
 
     @PostMapping("/{name}/enable")
-    public ResponseEntity<?> enable(@RequestParam long instanceId,
+    public Result<?> enable(@RequestParam long instanceId,
                                     @PathVariable String name) {
         try {
             modletService.enableModlet(instanceId, name);
-            return ResponseEntity.ok(Map.of("enabled", true, "name", name));
+            return Result.success(Map.of("enabled", true, "name", name));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return Result.fail(e.getMessage() != null ? e.getMessage() : "服务器内部错误");
         }
     }
 
     @PostMapping("/{name}/disable")
-    public ResponseEntity<?> disable(@RequestParam long instanceId,
+    public Result<?> disable(@RequestParam long instanceId,
                                      @PathVariable String name) {
         try {
             modletService.disableModlet(instanceId, name);
-            return ResponseEntity.ok(Map.of("disabled", true, "name", name));
+            return Result.success(Map.of("disabled", true, "name", name));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return Result.fail(e.getMessage() != null ? e.getMessage() : "服务器内部错误");
         }
     }
 
     @GetMapping("/{name}/info")
-    public ResponseEntity<?> info(@RequestParam long instanceId,
+    public Result<?> info(@RequestParam long instanceId,
                                   @PathVariable String name) {
         SdtdModletService.ModInfo info = modletService.parseModInfo(instanceId, name, true);
         if (info == null) {
@@ -105,9 +102,8 @@ public class SdtdModletController {
             info = modletService.parseModInfo(instanceId, name, false);
         }
         if (info == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", "未找到 ModInfo.xml"));
+            return Result.fail("未找到 ModInfo.xml");
         }
-        return ResponseEntity.ok(info);
+        return Result.success(info);
     }
 }

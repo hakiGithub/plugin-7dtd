@@ -1,11 +1,11 @@
 package com.gameplatform.plugin.sdtd.controller;
 
+import com.gameplatform.common.result.Result;
 import com.gameplatform.plugin.sdtd.extension.event.SdtdChatLog;
 import com.gameplatform.plugin.sdtd.extension.event.SdtdJoinLeaveLog;
 import com.gameplatform.plugin.sdtd.extension.event.SdtdKillDeathLog;
 import com.gameplatform.plugin.sdtd.repository.SdtdEventRepository;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -33,38 +33,38 @@ public class SdtdEventQueryController {
 
     /** 聊天日志: ?instanceId=&playerId=&since=&limit= */
     @GetMapping("/chat")
-    public ResponseEntity<List<SdtdChatLog>> chat(@RequestParam Long instanceId,
+    public Result<List<SdtdChatLog>> chat(@RequestParam Long instanceId,
                                                   @RequestParam(required = false) String playerId,
                                                   @RequestParam(required = false) Long since,
                                                   @RequestParam(defaultValue = "100") int limit) {
         int lim = clamp(limit);
-        if (playerId != null) return ResponseEntity.ok(repo.chatByPlayer(instanceId, playerId, lim));
-        if (since != null) return ResponseEntity.ok(repo.chatSince(instanceId, since, lim));
-        return ResponseEntity.ok(repo.recentChat(instanceId, lim));
+        if (playerId != null) return Result.success(repo.chatByPlayer(instanceId, playerId, lim));
+        if (since != null) return Result.success(repo.chatSince(instanceId, since, lim));
+        return Result.success(repo.recentChat(instanceId, lim));
     }
 
     /** 进出日志: ?instanceId=&playerId=&since=&limit= */
     @GetMapping("/join-leave")
-    public ResponseEntity<List<SdtdJoinLeaveLog>> joinLeave(@RequestParam Long instanceId,
+    public Result<List<SdtdJoinLeaveLog>> joinLeave(@RequestParam Long instanceId,
                                                             @RequestParam(required = false) String playerId,
                                                             @RequestParam(required = false) Long since,
                                                             @RequestParam(defaultValue = "100") int limit) {
         int lim = clamp(limit);
-        if (playerId != null) return ResponseEntity.ok(repo.joinLeaveByPlayer(instanceId, playerId, lim));
-        if (since != null) return ResponseEntity.ok(repo.joinLeaveSince(instanceId, since, lim));
-        return ResponseEntity.ok(repo.recentJoinLeave(instanceId, lim));
+        if (playerId != null) return Result.success(repo.joinLeaveByPlayer(instanceId, playerId, lim));
+        if (since != null) return Result.success(repo.joinLeaveSince(instanceId, since, lim));
+        return Result.success(repo.recentJoinLeave(instanceId, lim));
     }
 
     /** 击杀/死亡日志: ?instanceId=&playerId=&since=&limit= */
     @GetMapping("/kill-death")
-    public ResponseEntity<List<SdtdKillDeathLog>> killDeath(@RequestParam Long instanceId,
+    public Result<List<SdtdKillDeathLog>> killDeath(@RequestParam Long instanceId,
                                                              @RequestParam(required = false) String playerId,
                                                              @RequestParam(required = false) Long since,
                                                              @RequestParam(defaultValue = "100") int limit) {
         int lim = clamp(limit);
-        if (playerId != null) return ResponseEntity.ok(repo.killDeathByPlayer(instanceId, playerId, lim));
-        if (since != null) return ResponseEntity.ok(repo.killDeathSince(instanceId, since, lim));
-        return ResponseEntity.ok(repo.recentKillDeath(instanceId, lim));
+        if (playerId != null) return Result.success(repo.killDeathByPlayer(instanceId, playerId, lim));
+        if (since != null) return Result.success(repo.killDeathSince(instanceId, since, lim));
+        return Result.success(repo.recentKillDeath(instanceId, lim));
     }
 
     private int clamp(int limit) {
