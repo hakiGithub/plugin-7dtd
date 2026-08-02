@@ -20,8 +20,8 @@ import java.util.Map;
  *   <li>{@code mapManagement=true} → "地图管理"(/maps, requireInstance) + "地图中心"(/map-center)</li>
  *   <li>{@code playerManagement=true} → "玩家统计"(/player-stats)</li>
  * </ul>
- * 当前阶段 features 留空,仅启用宿主固定菜单(仪表盘/系统监控/服务器信息/服务器配置/重启管理/备份还原/日志)。
- * 后续按需开启 features 即可自动获得对应菜单,无需改宿主代码。
+ * 第一版已启用全部三个 feature,自动生成对应菜单(见 §11.1):
+ *   /rcon、/maps(requireInstance)、/map-center、/player-stats。
  * </p>
  */
 @Extension
@@ -80,12 +80,11 @@ public class SdtdExtension implements GameEnhancementExtension {
     /**
      * 返回插件清单数据,关键部分为 {@code features} map。
      * <p>
-     * 当前阶段未启用任何 feature。需要时取消下方注释对应行即可:
-     * <pre>
-     * features.put("rcon", true);
-     * features.put("mapManagement", true);
-     * features.put("playerManagement", true);
-     * </pre>
+     * 宿主 buildDefaultMenus 据 features 生成菜单:
+     *   rcon=true            → /rcon
+     *   mapManagement=true   → /maps(requireInstance) + /map-center
+     *   playerManagement=true → /player-stats
+     * 第一版三项全部开启。
      * </p>
      */
     @Override
@@ -97,9 +96,9 @@ public class SdtdExtension implements GameEnhancementExtension {
         manifest.put("description", DESCRIPTION);
 
         Map<String, Object> features = new HashMap<>();
-        // features.put("rcon", true);
-        // features.put("mapManagement", true);
-        // features.put("playerManagement", true);
+        features.put("rcon", true);
+        features.put("mapManagement", true);
+        features.put("playerManagement", true);
         manifest.put("features", features);
 
         return manifest;

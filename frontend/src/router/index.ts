@@ -1,18 +1,16 @@
-import { createRouter, createWebHashHistory, createWebHistory, RouteRecordRaw } from 'vue-router';
+import { createRouter, createWebHashHistory, createWebHistory, type RouteRecordRaw } from 'vue-router';
 import { detectMode } from '@/utils/runtime';
 
 /**
- * 路由 path 必须与宿主 buildDefaultMenus 生成的菜单 path 严格对齐 (gotchas.md §2)。
- * 当前 features 为空 → 仅启用宿主固定菜单 (gotchas.md §1):
- *   仪表盘 / 系统监控 / 服务器信息 / 服务器配置 / 重启管理 / 备份还原 / 日志
+ * 路由 path 必须与宿主 buildDefaultMenus 生成的菜单 path 严格对齐 (gotchas.md §2 / PLUGIN_DEV_GUIDE §11.1)。
+ * features 三项全开 → 固定菜单 + 以下 feature 菜单:
+ *   固定: 仪表盘 / 系统监控 / 服务器信息 / 服务器配置 / 重启管理 / 备份还原 / 日志
+ *   /rcon              (features.rcon=true)
+ *   /maps              (features.mapManagement=true, requireInstance=true)
+ *   /map-center        (features.mapManagement=true, requireInstance=false)
+ *   /player-stats      (features.playerManagement=true)
  *
- * TODO: 实际 path 以主应用 backend/core/.../PluginFrameworkServiceImpl.buildDefaultMenus() 为准,
- *       接入主应用后请校准下列 path 字符串,菜单不显示或点击白屏时优先核对。
- *
- * 后续开启 features 时新增:
- *   /rcon                    (features.rcon=true)
- *   /maps, /map-center       (features.mapManagement=true)
- *   /player-stats            (features.playerManagement=true)
+ * 注: 实际 path 以主应用 buildDefaultMenus() 输出为准,接入后若有差异请校准。
  */
 const routes: RouteRecordRaw[] = [
   {
@@ -56,6 +54,31 @@ const routes: RouteRecordRaw[] = [
     name: 'logs',
     component: () => import('@/views/LogsView.vue'),
     meta: { title: '日志', requireInstance: true },
+  },
+  // ---- features 菜单 (§11.1) ----
+  {
+    path: '/rcon',
+    name: 'rcon',
+    component: () => import('@/views/RconView.vue'),
+    meta: { title: 'RCON 控制台', requireInstance: true },
+  },
+  {
+    path: '/maps',
+    name: 'maps',
+    component: () => import('@/views/MapsView.vue'),
+    meta: { title: '地图管理', requireInstance: true },
+  },
+  {
+    path: '/map-center',
+    name: 'map-center',
+    component: () => import('@/views/MapCenterView.vue'),
+    meta: { title: '地图中心', requireInstance: false },
+  },
+  {
+    path: '/player-stats',
+    name: 'player-stats',
+    component: () => import('@/views/PlayerStatsView.vue'),
+    meta: { title: '玩家统计', requireInstance: true },
   },
   // 根路径重定向到仪表盘
   { path: '/', redirect: '/dashboard' },
