@@ -1,0 +1,23 @@
+[
+  {
+    "name": "AllocsCommandsAndTeleport",
+    "version": "1.0",
+    "description": "Alloc 的常用命令与传送扩展(提供 telnet/WebDashboard 之外的基础指令,如 give/tele/spawnentity)。CSMM modlet 通常依赖其命令子集。",
+    "author": "Alloc",
+    "downloadUrl": "https://github.com/7dtd-allocs/CommandsAndTeleport/releases/latest/download/CommandsAndTeleport.zip"
+  },
+  {
+    "name": "CSMM-Patrons",
+    "version": "3.0",
+    "description": "CSMM 官方 modlet,提供聊天指令拦截、玩家事件上报(聊天/进出/击杀)、自定义指令执行入口。plugin-7dtd 的 M3/M4 事件与决策链路依赖此 modlet。",
+    "author": "CSMM",
+    "downloadUrl": "https://github.com/CSMM-Patrons/7dtd-mod/releases/latest/download/CSMM-Patrons.zip"
+  },
+  {
+    "name": "BadCompanySM",
+    "version": "2.0",
+    "description": "Bad Company 服务器管理 modlet,提供丰富的管理指令与权限系统示例。",
+    "author": "BadCompany",
+    "downloadUrl": "https://github.com/BadCompanySM/7dtd-ServerManagerMods/releases/latest/download/BadCompanySM.zip"
+  }
+]

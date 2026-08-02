@@ -93,7 +93,10 @@
 | `/api/plugin/sdtd/wallets` | M4 玩家钱包 CRUD + 充值/扣费/余额 | ADR-0013 ✅ |
 | `/api/plugin/sdtd/command-decisions/check` | M4 指令执行决策(权限/冷却/余额) | ADR-0013 ✅ |
 | `/api/plugin/sdtd/command-decisions/confirm` | M4 执行成功后扣费 + 刷新冷却 | ADR-0013 ✅ |
-| `/api/plugin/sdtd/mods` | M7 modlet 文件管理 | ADR-0005 |
+| `/api/plugin/sdtd/mods` | M7 modlet 文件管理(列举/上传/删除/启停/信息) | ADR-0005 ✅ |
+| `/api/plugin/sdtd/mods/catalog` | M7 自维护仓库清单 | ADR-0005 ✅ |
+| `/api/plugin/sdtd/mods/install` | M7 一键安装(从仓库清单下载部署) | ADR-0005 ✅ |
+| `/api/plugin/sdtd/mods/{name}/info` | M7 解析 ModInfo.xml | ADR-0005 ✅ |
 | `/api/plugin/sdtd/events/ingest` | CSMM modlet HTTP 事件上报入口 | ADR-0002 ✅ |
 
 ## 待补 ADR
@@ -104,4 +107,4 @@
 - ADR-0012: M3 事件查询（chat/join-leave/kill-death）— ✅ 已实现
 - ADR-0013: M4 指令配置 + 钱包 + 执行决策 — ✅ 已实现
 - ADR-0014: M5 计划任务调度（@Scheduled + SchedulingConfigurer + 宿主 TaskHandler）— ✅ 已实现
-- ADR-0015 ~ ADR-0016: M7 细节 ADR（占位，待实现时补）
+- ADR-0015: M7 modlet 文件管理（增删启停 + ModInfo 解析 + 仓库清单 + 一键安装）— ✅ 已实现（见 ADR-0005 实施修正）

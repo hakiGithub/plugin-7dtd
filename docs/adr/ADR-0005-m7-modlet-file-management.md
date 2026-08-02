@@ -38,7 +38,6 @@
 4. **第四步**：清理 `Mods/.staging/{modletName}.zip`。
 
 ### ModInfo.xml 解析
-
 7dtd modlet 在 `Mods/{modletName}/ModInfo.xml` 暴露元数据。示例：
 
 ```xml
@@ -104,3 +103,20 @@
 - **并发**: 同一实例同时上传/安装多个 modlet 需要互斥（用 mutexKey=instanceId 防冲突）
 - **清单维护**: 清单是静态的，新增 modlet 需更新 plugin 代码并重新发布。后续可考虑改为外部可配置（存 ExtensionClient）
 - **ModInfo.xml 缺失**: 部分 modlet 可能没有 ModInfo.xml，前端需容错（显示"无元数据"）
+
+## 实施修正（2026-08-02 第八阶段落地）
+
+落地时与初版决策有一处关键技术变更与若干命名差异，记录如下：
+
+### 解压策略：Java 解压为主，远程 unzip 暂缓
+
+初版决策"远程 unzip 优先 + Java 回退"。实施发现 `InstanceFileService` SPI 只暴露 `relativePath`（相对游戏数据根），**不暴露远程主机绝对路径**，`InstanceQueryService.executeCommand` 执行的命令不知道 `Mods/` 的绝对位置，远程 `unzip` 无法可靠定位目标目录。因此实际落地为 **Java `ZipInputStream` 解压到本地临时目录 → 逐文件 `uploadLocalFile` 到 `Mods/{modletName}/`**（即原回退方案作为主路径）。该路径跨 `deployType`（SFTP/Docker）均稳定。远程 unzip 快速路径待 SPI 暴露远程绝对路径后补。
+
+### 与初版的命名/接口差异（以实际代码为准）
+
+- 仓库清单文件：`src/main/resources/modlet-catalog.json`，**顶层为数组**（非初版设想的 `{version, modlets:[]}` 对象）；字段为 `name/version/description/author/downloadUrl`。
+- 一键安装端点：`POST /api/plugin/sdtd/mods/install?instanceId=&catalogId=`（初版记为 `install-from-catalog`，入参 `modletName` 改为按 `catalogId` 从清单查）。
+- ModInfo.xml 解析：采用**子元素形式** `<Name>value</Name>`（非属性形式 `<Name value=".."/>`）；解析器对缺失标签返回 null，前端容错。
+- 启用/禁用：沿用 `Mods/{name}` ↔ `Mods/{name}.disabled` 重命名（`moveFile`），与初版一致。
+- 新增 `GET /mods/catalog`（拉清单）、`GET /mods/{name}/info`（解析 ModInfo.xml）。
+
