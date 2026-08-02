@@ -39,9 +39,9 @@ GamePlatform 平台的七日杀 (7 Days to Die) 服务管理插件。形态: 完
 - 第二阶段: 3 个事件 @ExtensionModel 资源 (SdtdChatLog/JoinLeaveLog/KillDeathLog, MODEL_ISOLATED) + SdtdEventRepository (ExtensionClient 封装: recent/byPlayer/since)
 - 第三阶段: SdtdEventIngestController (/api/plugin/sdtd/events/ingest, CSMM modlet 协议容错入口, 字段映射待校准)
 - 第四阶段: SdtdServerConfig 做实 (SdtdServerConfigXml 解析/生成 + SdtdServerConfigService from-instance/save/apply/diff via InstanceFileService) + M1/M2 控制器 (SdtdInstanceStatusController 状态/玩家/血月/日志 + SdtdRconController 透传 + SdtdWebDashboardController 地图中心配置 CRUD)
+- 第五阶段: M3 玩家管理控制器 (SdtdPlayerProfileController 档案CRUD+playtime累加 / SdtdBanRecordController 封禁CRUD+RCON ban / SdtdWhitelistEntryController 白名单CRUD+RCON whitelist / SdtdTeleportController 传送 / SdtdEventQueryController 事件查询 chat/join-leave/kill-death)。RCON 命令格式(tele/ban add/whitelist add)为推测,接入后校准
 
 后续阶段 (待做):
-- 第五阶段: M3 玩家管理控制器 (档案/封禁/白名单/传送/事件查询)
 - 第六阶段: M4 指令与经济控制器 (指令配置/钱包/指令执行决策)
 - 第七阶段: M5 计划任务调度 (@Scheduled + SchedulingConfigurer + TaskHandler)
 - 第八阶段: M7 modlet 文件管理完整版 (仓库清单/解压/ModInfo 解析/一键安装)
@@ -65,3 +65,4 @@ GamePlatform 平台的七日杀 (7 Days to Die) 服务管理插件。形态: 完
 - [ ] RCON 透传已实现 (Stage 4), features.rcon=true 后可暴露菜单
 - [ ] 存档备份功能 (features.mapManagement=true 后)
 - [ ] 确认主应用向插件子容器注入 TaskService bean (M5 计划任务依赖)
+- [x] M3 玩家管理控制器已实现 (Stage 5: 档案/封禁/白名单/传送/事件查询)

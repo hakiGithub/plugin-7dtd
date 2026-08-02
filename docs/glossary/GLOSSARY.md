@@ -81,10 +81,13 @@
 | `/api/plugin/sdtd/rcon/execute` | 执行命令(透传宿主,不分级不审计) | ADR-0007 ✅ |
 | `/api/plugin/sdtd/rcon/info` | RCON 透传元信息 | ADR-0007 ✅ |
 | `/api/plugin/sdtd/web-dashboard/instance/{instanceId}` | M1 地图中心 WebDashboard 配置 CRUD | ADR-0006 ✅ |
-| `/api/plugin/sdtd/players` | 玩家档案 CRUD | ADR-0009 (待写) |
-| `/api/plugin/sdtd/players/bans` | 封禁记录 CRUD | ADR-0009 |
-| `/api/plugin/sdtd/players/whitelist` | 白名单 CRUD | ADR-0009 |
-| `/api/plugin/sdtd/players/teleport` | 传送玩家（POST 输入玩家ID+坐标） | ADR-0009 |
+| `/api/plugin/sdtd/players` | 玩家档案 CRUD(含 playtime 累加) | ADR-0009 ✅ |
+| `/api/plugin/sdtd/players/bans` | 封禁记录 CRUD + RCON ban | ADR-0009 ✅ |
+| `/api/plugin/sdtd/players/whitelist` | 白名单 CRUD + RCON whitelist | ADR-0009 ✅ |
+| `/api/plugin/sdtd/players/teleport` | 管理员传送(POST 玩家名+坐标) | ADR-0009 ✅ |
+| `/api/plugin/sdtd/events/chat` | 聊天日志查询(按玩家/时间窗/最近N) | ADR-0012 ✅ |
+| `/api/plugin/sdtd/events/join-leave` | 进出日志查询 | ADR-0012 ✅ |
+| `/api/plugin/sdtd/events/kill-death` | 击杀/死亡日志查询 | ADR-0012 ✅ |
 | `/api/plugin/sdtd/scheduled-tasks` | M5 计划任务 CRUD | ADR-0004 |
 | `/api/plugin/sdtd/commands` | M4 指令配置 CRUD | ADR-0013 |
 | `/api/plugin/sdtd/wallets` | M4 玩家钱包 CRUD | ADR-0013 |
@@ -93,6 +96,8 @@
 
 ## 待补 ADR
 
-- ADR-0008: M2 RCON 控制台 — 透传宿主（无独立决策）
-- ADR-0009: M3 玩家管理细节（基础操作 + 行为追踪数据流）
-- ADR-0010 ~ ADR-0016: 各模块细节 ADR（占位，待 grilling 后续轮次细化或直接实现时补）
+- ADR-0008: M2 RCON 控制台 — 透传宿主（无独立决策，已实现）
+- ADR-0009: M3 玩家管理细节（基础操作 + 行为追踪数据流）— ✅ 已实现
+- ADR-0010 ~ ADR-0011: 占位
+- ADR-0012: M3 事件查询（chat/join-leave/kill-death）— ✅ 已实现
+- ADR-0013 ~ ADR-0016: 各模块细节 ADR（占位，待 M4/M5/M7 实现时补）
