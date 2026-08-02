@@ -75,16 +75,23 @@ plugin-7dtd/
 
 ### 2. 构建
 
-```bash
-# 在项目根目录
-mvn -DskipTests package
+前端构建产物 (`frontend/dist`) 由 `plugin-7dtd-core/pom.xml` 在 Maven
+`prepare-package` 阶段**自动拷贝**进 JAR 的 `ui/` 目录 (宿主经 `getFrontendEntry()`
+从 `classpath:/ui/` 加载子应用)。无需手动拷贝。
 
-# 前端独立构建(可选,构建产物在 plugin-7dtd-core/frontend/dist/)
-cd plugin-7dtd-core/frontend
+```bash
+# 1. 构建前端 (生成 frontend/dist/)
+cd frontend
 npm install
 npm run build
-# 把 dist/ 内容拷贝到 plugin-7dtd-core/src/main/resources/ui/
+
+# 2. 打包插件 (自动把 dist 拷进 JAR 的 ui/)
+cd ..
+mvn -DskipTests package
 ```
+
+> 顺序要求: 必须先 `npm run build` 生成 `frontend/dist`,再 `mvn package`,
+> 否则 `maven-resources-plugin` 会因源目录不存在而失败。
 
 ### 3. 接入主应用
 
@@ -103,31 +110,47 @@ java -jar plugin-7dtd-standalone/target/plugin-7dtd-standalone-1.0.0-SNAPSHOT.ja
 # 浏览器访问 http://localhost:8081/ui/
 ```
 
-## features 启用指南
+## features 启用状态
 
 `SdtdExtension.getManifest()` 内的 `features` map 决定宿主 `buildDefaultMenus`
-生成哪些菜单 (gotchas §1)。当前留空,仅启用固定菜单。
+生成哪些菜单 (gotchas §1)。**第一版三项 feature 已全部启用**:
 
-按需放开对应行即可自动获得菜单:
+| feature | 状态 | 菜单 | path | requireInstance |
+|---|---|---|---|---|
+| `rcon=true` | ✅ 已启用 | RCON 控制台 | `/rcon` | true |
+| `mapManagement=true` | ✅ 已启用 | 地图管理 | `/maps` | true |
+| `mapManagement=true` | ✅ 已启用 | 地图中心 | `/map-center` | false |
+| `playerManagement=true` | ✅ 已启用 | 玩家统计 | `/player-stats` | true |
 
-| feature | 菜单 | path | requireInstance |
-|---|---|---|---|
-| `rcon=true` | RCON 控制台 | `/rcon` | true |
-| `mapManagement=true` | 地图管理 | `/maps` | true |
-| `mapManagement=true` | 地图中心 | `/map-center` | false |
-| `playerManagement=true` | 玩家统计 | `/player-stats` | true |
+前端 `frontend/src/router/index.ts` 已对齐上述全部 path (含 7 个固定菜单),
+点击菜单不会白屏 (gotchas §2)。接入主应用后,需最终核对路径与
+`backend/core/.../PluginFrameworkServiceImpl.buildDefaultMenus()` 实际输出一致。
 
-放开后,**前端 `frontend/src/router/index.ts` 必须新增对应 path 的路由**,
-否则点击菜单会白屏 (gotchas §2)。
+## 开发状态 (第一版)
 
-## 后续开发路径
+| 模块 | 状态 | 说明 |
+|---|---|---|
+| M1 服务器状态 / 血月 / 日志 | ✅ | `SdtdInstanceStatusController` 透传 + 解析 |
+| M2 RCON 控制台 | ✅ | `SdtdRconController` 透传宿主 (不分级不审计) |
+| M3 玩家管理 (档案/封禁/白名单/传送/事件) | ✅ | `SdtdPlayerProfile/BanRecord/WhitelistEntry/Teleport` 控制器 + 事件查询 |
+| M4 指令配置 + 钱包 + 执行决策 | ✅ | `SdtdCommandConfig/Wallet/Decision` 控制器 |
+| M5 计划任务调度 | ✅ | `SdtdTaskScheduler` + 宿主 `TaskHandler` |
+| M6 Discord | ⏭️ 跳过 | 第一版不实现 |
+| M7 modlet 文件管理 | ✅ | `SdtdModletController` + 自维护仓库清单 |
+| 前端三运行模式 + 路由对齐 | ✅ | wujie/dev/standalone,路由 path 与宿主菜单对齐 |
+| JAR 打包 (dist→ui) | ✅ | Maven `prepare-package` 自动拷贝 |
 
-1. **接入实例文件**: 在控制器中注入 `InstanceFileService`,读写 `serverconfig.xml`
-2. **RCON 控制台**: features.rcon=true + 实现 RCON 协议 (7dtd 原生 telnet/RCON)
-3. **存档备份**: `InstanceFileService.listFiles("Saves")` 列举 + `downloadFile` 下载
-4. **任务化**: 长操作 (备份压缩、地图种子生成) 走 `TaskHandler`
-5. **菜单校准**: 接入主应用后,核对 `router/index.ts` 的 path 与
-   `backend/core/.../PluginFrameworkServiceImpl.buildDefaultMenus()` 实际输出一致
+### 仍需接入主应用后校准 / 补全
+
+1. **serverconfig.xml 真实路径**: `SdtdServerConfigService.SERVERCONFIG_PATH` 当前假定
+   `"serverconfig.xml"`,需按 `deployType` (Native/LinuxGSM/Docker) 校准相对实例根目录
+2. **CSMM modlet 协议字段**: `SdtdEventIngestController` 字段映射需对照 CSMM modlet 官方源码校准 (ADR-0002)
+3. **RCON 实现细节**: 当前为透传宿主 `InstanceQueryService.executeCommand`,需确认宿主是否提供原生 RCON 通道
+4. **存档备份**: 固定菜单含"备份还原",但插件后端 Backup 控制器尚未实现 (前端 `BackupView` 为占位)
+5. **standalone TaskService 注入**: 需确认主应用向插件子容器注入 `TaskService` bean (M5 依赖)
+6. **菜单路径最终校准**: 接入主应用后,核对 `router/index.ts` 的 path 与
+   `buildDefaultMenus()` 实际输出一致
+7. **modlet 仓库清单 URL**: `modlet-catalog.json` 内 3 个示例 URL 需用户核实可用性
 
 ## 关键约束 (不可不知)
 

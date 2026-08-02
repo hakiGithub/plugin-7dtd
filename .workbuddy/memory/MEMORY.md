@@ -40,13 +40,19 @@ GamePlatform 平台的七日杀 (7 Days to Die) 服务管理插件。形态: 完
 - 第三阶段: SdtdEventIngestController (/api/plugin/sdtd/events/ingest, CSMM modlet 协议容错入口, 字段映射待校准)
 - 第四阶段: SdtdServerConfig 做实 (SdtdServerConfigXml 解析/生成 + SdtdServerConfigService from-instance/save/apply/diff via InstanceFileService) + M1/M2 控制器 (SdtdInstanceStatusController 状态/玩家/血月/日志 + SdtdRconController 透传 + SdtdWebDashboardController 地图中心配置 CRUD)
 - 第五阶段: M3 玩家管理控制器 (SdtdPlayerProfileController 档案CRUD+playtime累加 / SdtdBanRecordController 封禁CRUD+RCON ban / SdtdWhitelistEntryController 白名单CRUD+RCON whitelist / SdtdTeleportController 传送 / SdtdEventQueryController 事件查询 chat/join-leave/kill-death)。RCON 命令格式(tele/ban add/whitelist add)为推测,接入后校准
+- 第六阶段: M4 指令与经济 (SdtdCommandConfigController 指令CRUD / SdtdPlayerWalletController 钱包+充值/扣费/余额 / SdtdCommandDecisionController check|confirm; SdtdWalletService 乐观锁重试 + SdtdCommandDecisionService 权限/冷却/余额决策,冷却用内存 ConcurrentHashMap)
+- 第七阶段: M5 计划任务 (SdtdTaskScheduler @Configuration SchedulingConfigurer 动态 cron 注册 + SdtdScheduledCommandHandler 宿主 TaskHandler + SdtdTaskHandlerExtension + SdtdScheduledTaskController CRUD+trigger)
+- 第八阶段: M7 modlet 文件管理 (SdtdModletService: 列举(启停状态+版本)/部署zip(Java ZipInputStream+uploadLocalFile)/从仓库安装(HttpClient 下载)/删除/启停(.disabled 改名)/ModInfo.xml 解析 + SdtdModletController + modlet-catalog.json 示例)
+- 第九阶段: features 全开 (rcon/mapManagement/playerManagement) + 前端 4 视图 (RconView/MapCenterView/MapsView/PlayerStatsView) + 路由对齐 + TS 严格构建修复 + JAR 打包集成 (core pom prepare-package 拷贝 frontend/dist→ui/)
+- 第十阶段: 自检 + 文档更新。**自检结论**: 18 个控制器全部 `/api/plugin/sdtd/` 前缀且无冲突; plugin.properties 完整 (SdtdPlugin extends Plugin 存在); 11 个 @ExtensionModel (8 SHARED 业务 + 3 MODEL_ISOLATED 事件) 全部 extends AbstractExtension<Spec>; 事件表由框架 @ExtensionModel 扫描自动建表,无需 onLoad 手动 DDL。README 构建/features/状态三节已更新。
 
-后续阶段 (待做):
-- 第六阶段: M4 指令与经济控制器 (指令配置/钱包/指令执行决策)
-- 第七阶段: M5 计划任务调度 (@Scheduled + SchedulingConfigurer + TaskHandler)
-- 第八阶段: M7 modlet 文件管理完整版 (仓库清单/解压/ModInfo 解析/一键安装)
-- 第九阶段: features 开启 + 前端路由对齐
-- 第十阶段: 自检 + 文档更新
+## JAR 打包约定 (重要)
+
+- 前端 `frontend/dist` 不纳入 git (被 .gitignore 忽略),由 `plugin-7dtd-core/pom.xml`
+  的 `maven-resources-plugin` 在 `prepare-package` 阶段拷贝到 `target/classes/ui/`。
+- **构建顺序强制**: 先 `cd frontend && npm install && npm run build` 生成 dist,
+  再 `mvn -DskipTests package`。缺 dist 会导致拷贝失败。
+- 宿主经 `getFrontendEntry()`="index.html" 从 `classpath:/ui/` 加载子应用。
 
 ## 技能引用
 
@@ -55,14 +61,14 @@ GamePlatform 平台的七日杀 (7 Days to Die) 服务管理插件。形态: 完
 - 主应用 `docs/PLUGIN_DEV_GUIDE.md` 是完整开发指南
 - `backend/plugin-l4d2/` 是完整双端参考实现
 
-## 待办
+## 待办 (接入主应用后校准/补全)
 
 - [ ] 查 CSMM modlet 官方源码确认 HTTP 上报协议,校准 SdtdEventIngestController 字段映射 (ADR-0002)
-- [ ] 接入主应用后校准前端 router 的 path 字符串
+- [ ] 接入主应用后校准前端 router 的 path 与 buildDefaultMenus 实际输出一致
 - [ ] 核对 import 路径 (异常类 / ExtensionClient / VO 类 / 宿主服务接口包名) 与主应用 SDK 一致
-- [x] SdtdServerConfig 做实 (ServerConfig.xml 读写已落 Stage 4)
 - [ ] 确认 serverconfig.xml 相对实例根目录的真实路径 (deployType 差异, 当前假定 "serverconfig.xml")
-- [ ] RCON 透传已实现 (Stage 4), features.rcon=true 后可暴露菜单
-- [ ] 存档备份功能 (features.mapManagement=true 后)
+- [ ] RCON 实现细节确认 (当前透传宿主 InstanceQueryService.executeCommand,需确认宿主是否提供原生 RCON 通道)
+- [ ] 存档备份后端实现 (前端 BackupView 占位,后端无 Backup 控制器;固定菜单含"备份还原")
 - [ ] 确认主应用向插件子容器注入 TaskService bean (M5 计划任务依赖)
-- [x] M3 玩家管理控制器已实现 (Stage 5: 档案/封禁/白名单/传送/事件查询)
+- [ ] 核实 modlet-catalog.json 内 3 个示例下载 URL 可用性
+- [x] 第一版全部 10 个阶段已完成 (脚手架~自检),代码已提交至 git
