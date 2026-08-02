@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        plugin-7dtd: Seven Days to Die 服务管理插件
+        形态: 完整三件套 (core + standalone)
+        gameCode: sdtd
+        参考: backend/plugin-l4d2
+        详见 docs/PLUGIN_DEV_GUIDE.md
+    -->
+
+    <groupId>com.gameplatform.plugin</groupId>
+    <artifactId>plugin-7dtd</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>plugin-7dtd</name>
+    <description>GamePlatform 插件 - 七日杀 (7 Days to Die) 服务管理</description>
+
+    <properties>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- 宿主平台依赖版本由主应用 BOM 统一管理,这里不指定 version -->
+        <gameplatform.plugin.scope>provided</gameplatform.plugin.scope>
+
+        <!-- 三方版本(与主应用对齐,后续按需调整) -->
+        <spring-boot.version>3.2.5</spring-boot.version>
+        <pf4j-spring.version>0.8.0</pf4j-spring.version>
+        <lombok.version>1.18.32</lombok.version>
+    </properties>
+
+    <modules>
+        <module>plugin-7dtd-core</module>
+        <module>plugin-7dtd-standalone</module>
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <!--
+                game-platform-plugin BOM: 由主应用提供。
+                若主应用尚未发布 BOM,可改为子模块直接声明 version。
+                TODO: 接入主应用 BOM 后,移除下方 version 占位。
+            -->
+            <dependency>
+                <groupId>com.gameplatform</groupId>
+                <artifactId>game-platform-plugin</artifactId>
+                <version>1.0.0-SNAPSHOT</version>
+                <scope>${gameplatform.plugin.scope}</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <configuration>
+                        <source>${maven.compiler.source}</source>
+                        <target>${maven.compiler.target}</target>
+                        <encoding>${project.build.sourceEncoding}</encoding>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+
+</project>
