@@ -1,0 +1,17 @@
+{
+  "name": "plugin-7dtd-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "7DTD 插件端到端测试: API 契约 + 前端 UI (Playwright)",
+  "type": "module",
+  "scripts": {
+    "mock": "node mock-server.mjs",
+    "test": "playwright test",
+    "test:ui": "playwright test tests/ui.spec.ts",
+    "test:api": "playwright test tests/api.spec.ts",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.61.1"
+  }
+}

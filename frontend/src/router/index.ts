@@ -80,8 +80,8 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/PlayerStatsView.vue'),
     meta: { title: '玩家统计', requireInstance: true },
   },
-  // 根路径重定向到仪表盘
-  { path: '/', redirect: '/dashboard' },
+  // 根路径重定向到仪表盘 (用命名路由, 避免 standalone base=/ui/ 下绝对路径重定向丢失前缀)
+  { path: '/', redirect: { name: 'dashboard' } },
   // 404 兜底
   {
     path: '/:pathMatch(.*)*',
