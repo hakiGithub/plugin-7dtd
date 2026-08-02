@@ -53,14 +53,16 @@
 | SdtdPlayerWallet | ExtensionModel SHARED | M4 玩家钱包余额 | ADR-0003 |
 | SdtdScheduledTask | ExtensionModel SHARED | M5 计划任务配置（cron/命令/启用） | ADR-0004 |
 
-## plugin-7dtd 事件表
+## plugin-7dtd 事件资源 (MODEL_ISOLATED, 各自独立物理表)
 
-| 表名 | 用途 | 关联 ADR |
-|---|---|---|
-| sdtd_event_chat | 聊天日志 | ADR-0003 |
-| sdtd_event_join_leave | 玩家进/出事件 | ADR-0003 |
-| sdtd_event_kill_death | 击杀/死亡事件 | ADR-0003 |
-| sdtd_event_command | 自定义指令执行记录 | ADR-0003 |
+> 框架不暴露 JdbcTemplate,事件不走自定义表,改用 `@ExtensionModel(MODEL_ISOLATED)` (ADR-0003 实施修正)。
+> 原 `sdtd_event_command` 表已移除 (RCON 不审计, ADR-0007)。
+
+| 物理表 (ext_plugin-sdtd_{kind}) | 资源类 | 用途 | 关联 ADR |
+|---|---|---|---|
+| ext_plugin-sdtd_ChatLog | SdtdChatLog | 聊天日志 | ADR-0003 |
+| ext_plugin-sdtd_JoinLeaveLog | SdtdJoinLeaveLog | 玩家进/出事件 | ADR-0003 |
+| ext_plugin-sdtd_KillDeathLog | SdtdKillDeathLog | 击杀/死亡事件 | ADR-0003 |
 
 ## plugin-7dtd 控制器路径
 

@@ -22,6 +22,9 @@ GamePlatform 平台的七日杀 (7 Days to Die) 服务管理插件。形态: 完
 5. **update 必须带 version (乐观锁)** - 并发改写需重新 get
 6. **前端三运行模式**: wujie (hash 路由) / dev (base=/) / standalone (base=/ui/)
 7. **前端路由 path 必须与 buildDefaultMenus 实际输出严格对齐** - 不一致则白屏
+8. **插件子容器不暴露 JdbcTemplate/DataSource** - 持久化唯一入口是 `ExtensionClient`,禁止插件直接拼 SQL。自定义表方案不可行,事件存储改用 `@ExtensionModel(MODEL_ISOLATED)` (ADR-0003 实施修正)
+9. **@ExtensionModel 策略**: SHARED→`extensions`(逻辑隔离) / PLUGIN_ISOLATED→`ext_{pluginId}` / MODEL_ISOLATED→`ext_{pluginId}_{kind}`(各自独立表)
+10. **ListOptions 查询**: `specFilter("$.field","op",val)` 参数化过滤 + `createdAfter(ts)` + `orderBy`(文档仅示升序,最近N用 count+offset+反转)
 
 ## 当前阶段
 
@@ -31,15 +34,15 @@ GamePlatform 平台的七日杀 (7 Days to Die) 服务管理插件。形态: 完
 已完成的阶段:
 - 脚手架: 三件套 (core + standalone + frontend) 完整结构
 - 第一阶段: 8 个 ExtensionModel 资源类 (SdtdServerConfig/PlayerProfile/BanRecord/WhitelistEntry/CommandConfig/PlayerWallet/ScheduledTask/WebDashboardConfig)
+- 第二阶段: 3 个事件 @ExtensionModel 资源 (SdtdChatLog/JoinLeaveLog/KillDeathLog, MODEL_ISOLATED) + SdtdEventRepository (ExtensionClient 封装: recent/byPlayer/since)
+- 第三阶段: SdtdEventIngestController (/api/plugin/sdtd/events/ingest, CSMM modlet 协议容错入口, 字段映射待校准)
 
 后续阶段 (待做):
-- 第二阶段: 4 张事件表 DDL + Repository
-- 第三阶段: CSMM modlet 事件上报入口
-- 第四阶段: SdtdServerConfig 做实 + M1+M2 控制器
-- 第五阶段: M3 玩家管理控制器
-- 第六阶段: M4 指令与经济控制器
-- 第七阶段: M5 计划任务调度
-- 第八阶段: M7 modlet 文件管理完整版
+- 第四阶段: SdtdServerConfig 做实 + M1+M2 控制器 (服务器状态/玩家列表/血月/RCON 透传/地图中心配置)
+- 第五阶段: M3 玩家管理控制器 (档案/封禁/白名单/传送/事件查询)
+- 第六阶段: M4 指令与经济控制器 (指令配置/钱包/指令执行决策)
+- 第七阶段: M5 计划任务调度 (@Scheduled + SchedulingConfigurer + TaskHandler)
+- 第八阶段: M7 modlet 文件管理完整版 (仓库清单/解压/ModInfo 解析/一键安装)
 - 第九阶段: features 开启 + 前端路由对齐
 - 第十阶段: 自检 + 文档更新
 
@@ -52,10 +55,10 @@ GamePlatform 平台的七日杀 (7 Days to Die) 服务管理插件。形态: 完
 
 ## 待办
 
-- [ ] 查 CSMM modlet 官方源码确认 HTTP 上报协议,补到 ADR-0002
+- [ ] 查 CSMM modlet 官方源码确认 HTTP 上报协议,校准 SdtdEventIngestController 字段映射 (ADR-0002)
 - [ ] 接入主应用后校准前端 router 的 path 字符串
-- [ ] 核对 import 路径 (异常类 / ExtensionClient / VO 类) 与主应用 SDK 一致
+- [ ] 核对 import 路径 (异常类 / ExtensionClient / VO 类 / Result) 与主应用 SDK 一致
 - [ ] 实现 InstanceFileService 读写 serverconfig.xml (SdtdServerConfig 做实)
 - [ ] RCON 协议实现 (features.rcon=true 后)
 - [ ] 存档备份功能 (features.mapManagement=true 后)
-- [ ] 确认主应用是否向插件子容器注入 JdbcTemplate / TaskService bean
+- [ ] 确认主应用向插件子容器注入 TaskService bean (M5 计划任务依赖)
