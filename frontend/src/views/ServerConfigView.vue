@@ -47,16 +47,7 @@ onMounted(refresh);
           </tr>
         </tbody>
       </table>
-      <p v-else class="muted">暂无配置,可经 POST /api/plugin/sdtd/server-configs 创建。</p>
-    </div>
-
-    <div class="panel">
-      <h2 class="panel-title">后续计划</h2>
-      <ul class="muted">
-        <li>读取/写入实例 serverconfig.xml (经 InstanceFileService.readTextFile / writeTextFile)</li>
-        <li>校验字段后下发到实例并重启</li>
-        <li>差异对比: 数据库 spec ↔ 实例文件实际值</li>
-      </ul>
+      <p v-else class="muted">暂无服务器配置。接入实例后，可通过保存配置或从实例 serverconfig.xml 读取来创建。</p>
     </div>
   </div>
 </template>

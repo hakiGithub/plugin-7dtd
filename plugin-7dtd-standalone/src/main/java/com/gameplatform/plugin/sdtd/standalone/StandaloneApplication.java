@@ -4,6 +4,10 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.ComponentScan;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * 七日杀插件独立运行入口 - 脱离主应用,用于本地调试 / 独立部署。
  * <p>
@@ -22,9 +26,14 @@ import org.springframework.context.annotation.ComponentScan;
 public class StandaloneApplication {
 
     public static void main(String[] args) {
-        SpringApplication app = new SpringApplication(StandaloneApplication.class);
-        // 独立运行默认端口 8081,避免与主应用 8080 冲突
-        app.setDefaultProperties(java.util.Map.of("server.port", "8081"));
-        app.run(args);
+        List<String> argList = new ArrayList<>(Arrays.asList(args));
+        // 以命令行参数(最高优先级)固定 8081,覆盖沙箱/环境中可能存在的
+        // SERVER__PORT 等会抢占 server.port 的环境变量,保证 standalone 始终 8081。
+        // 若调用方显式传入 --server.port,则尊重其覆盖。
+        boolean hasPort = argList.stream().anyMatch(a -> a.startsWith("--server.port"));
+        if (!hasPort) {
+            argList.add("--server.port=8081");
+        }
+        SpringApplication.run(StandaloneApplication.class, argList.toArray(new String[0]));
     }
 }

@@ -20,11 +20,17 @@ async function guard(fn: () => Promise<void>) {
 
 // ---- 在线玩家 + 传送 ----
 const players = ref<any[]>([]);
-const tp = ref({ playerName: '', x: 0, y: 0, z: 0 });
+const tp = ref({ playerName: '', x: '', y: '', z: '' });
 async function loadPlayers() { players.value = await api.listPlayers(instanceId.value!); }
 async function doTeleport() {
   await guard(async () => {
-    await api.teleport(instanceId.value!, tp.value.playerName, tp.value.x, tp.value.y, tp.value.z);
+    await api.teleport(
+      instanceId.value!,
+      tp.value.playerName,
+      Number(tp.value.x) || 0,
+      Number(tp.value.y) || 0,
+      Number(tp.value.z) || 0,
+    );
     alert('传送指令已发送');
   });
 }
@@ -156,9 +162,9 @@ onMounted(() => { if (instanceId.value) refresh(); });
         <h4>传送玩家</h4>
         <div class="row">
           <input v-model="tp.playerName" placeholder="玩家名" />
-          <input v-model.number="tp.x" type="number" placeholder="X" />
-          <input v-model.number="tp.y" type="number" placeholder="Y" />
-          <input v-model.number="tp.z" type="number" placeholder="Z" />
+          <input v-model="tp.x" type="number" placeholder="X" />
+          <input v-model="tp.y" type="number" placeholder="Y" />
+          <input v-model="tp.z" type="number" placeholder="Z" />
           <button @click="doTeleport">发送 tele</button>
         </div>
       </div>

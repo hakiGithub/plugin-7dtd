@@ -1,8 +1,8 @@
 package com.gameplatform.plugin.sdtd.extension.event;
 
-import com.gameplatform.plugin.api.AbstractExtension;
-import com.gameplatform.plugin.api.ExtensionModel;
-import com.gameplatform.plugin.api.ExtensionModel.Strategy;
+import com.gameplatform.api.extension.AbstractExtension;
+import com.gameplatform.plugin.extension.ExtensionModel;
+import com.gameplatform.plugin.extension.Strategy;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -22,7 +22,7 @@ public class SdtdChatLog extends AbstractExtension<SdtdChatLogSpec> {
 
     private String name;
     private String status;
-    private Long version;
+    private Integer version;
 
     @Override
     public String getName() {
@@ -56,7 +56,7 @@ public class SdtdChatLog extends AbstractExtension<SdtdChatLogSpec> {
             return this;
         }
 
-        public Builder version(Long version) {
+        public Builder version(Integer version) {
             obj.version = version;
             return this;
         }

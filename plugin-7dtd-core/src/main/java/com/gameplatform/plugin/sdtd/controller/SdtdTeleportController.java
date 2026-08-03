@@ -1,7 +1,7 @@
 package com.gameplatform.plugin.sdtd.controller;
 
 import com.gameplatform.common.result.Result;
-import com.gameplatform.plugin.api.InstanceQueryService;
+import com.gameplatform.plugin.service.InstanceQueryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 

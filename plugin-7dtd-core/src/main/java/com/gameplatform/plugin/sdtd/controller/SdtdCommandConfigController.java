@@ -1,11 +1,11 @@
 package com.gameplatform.plugin.sdtd.controller;
 
 import com.gameplatform.common.result.Result;
-import com.gameplatform.plugin.api.ExtensionClient;
-import com.gameplatform.plugin.api.ListOptions;
-import com.gameplatform.plugin.api.exception.DuplicateExtensionException;
-import com.gameplatform.plugin.api.exception.ExtensionNotFoundException;
-import com.gameplatform.plugin.api.exception.OptimisticLockException;
+import com.gameplatform.plugin.extension.ExtensionClient;
+import com.gameplatform.plugin.extension.ListOptions;
+import com.gameplatform.plugin.extension.exception.DuplicateExtensionException;
+import com.gameplatform.plugin.extension.exception.ExtensionNotFoundException;
+import com.gameplatform.plugin.extension.exception.OptimisticLockException;
 import com.gameplatform.plugin.sdtd.extension.SdtdCommandConfig;
 import com.gameplatform.plugin.sdtd.extension.SdtdCommandConfigSpec;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,8 +54,8 @@ public class SdtdCommandConfigController {
                 .spec(spec)
                 .build();
         try {
-            SdtdCommandConfig created = client.create(config);
-            return Result.success(created);
+            client.create(config);
+            return Result.success(config);
         } catch (DuplicateExtensionException e) {
             return Result.fail("资源冲突: 已存在");
         }
@@ -71,7 +71,8 @@ public class SdtdCommandConfigController {
         SdtdCommandConfig existing = opt.get();
         existing.setSpec(spec);
         try {
-            return Result.success(client.update(existing));
+            client.update(existing);
+            return Result.success(existing);
         } catch (OptimisticLockException e) {
             return Result.fail("资源冲突: 已存在");
         }

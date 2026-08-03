@@ -1,10 +1,10 @@
 package com.gameplatform.plugin.sdtd.controller;
 
 import com.gameplatform.common.result.Result;
-import com.gameplatform.plugin.api.ExtensionClient;
-import com.gameplatform.plugin.api.InstanceQueryService;
-import com.gameplatform.plugin.api.ListOptions;
-import com.gameplatform.plugin.api.exception.ExtensionNotFoundException;
+import com.gameplatform.plugin.extension.ExtensionClient;
+import com.gameplatform.plugin.service.InstanceQueryService;
+import com.gameplatform.plugin.extension.ListOptions;
+import com.gameplatform.plugin.extension.exception.ExtensionNotFoundException;
 import com.gameplatform.plugin.sdtd.extension.SdtdWhitelistEntry;
 import com.gameplatform.plugin.sdtd.extension.SdtdWhitelistEntrySpec;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -154,11 +154,11 @@ public class SdtdWhitelistEntryController {
     }
 
     public static class WhitelistUpdateRequest {
-        private Long version;
+        private Integer version;
         private SdtdWhitelistEntrySpec spec;
 
-        public Long getVersion() { return version; }
-        public void setVersion(Long version) { this.version = version; }
+        public Integer getVersion() { return version; }
+        public void setVersion(Integer version) { this.version = version; }
         public SdtdWhitelistEntrySpec getSpec() { return spec; }
         public void setSpec(SdtdWhitelistEntrySpec spec) { this.spec = spec; }
     }

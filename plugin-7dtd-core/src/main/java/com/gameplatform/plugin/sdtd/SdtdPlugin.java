@@ -22,7 +22,7 @@ public class SdtdPlugin extends Plugin {
 
     @Override
     public void start() {
-        log.info("[plugin-sdtd] starting, version={}", wrapper.getPlugin().getDescriptor().getVersion());
+        log.info("[plugin-sdtd] starting, version={}", wrapper.getDescriptor().getVersion());
     }
 
     @Override

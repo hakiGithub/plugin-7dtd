@@ -1,9 +1,9 @@
 package com.gameplatform.plugin.sdtd.service;
 
-import com.gameplatform.plugin.api.ExtensionClient;
-import com.gameplatform.plugin.api.InstanceFileService;
-import com.gameplatform.plugin.api.InstanceQueryService;
-import com.gameplatform.plugin.api.exception.ExtensionNotFoundException;
+import com.gameplatform.plugin.extension.ExtensionClient;
+import com.gameplatform.plugin.service.InstanceFileService;
+import com.gameplatform.plugin.service.InstanceQueryService;
+import com.gameplatform.plugin.extension.exception.ExtensionNotFoundException;
 import com.gameplatform.plugin.sdtd.extension.SdtdServerConfig;
 import com.gameplatform.plugin.sdtd.extension.SdtdServerConfigSpec;
 import com.gameplatform.plugin.sdtd.util.SdtdServerConfigXml;

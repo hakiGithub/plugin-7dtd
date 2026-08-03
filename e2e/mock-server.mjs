@@ -32,7 +32,7 @@ const STANDALONE_PREFIX = '/api/standalone/instances';
 // 统一响应信封 (与宿主 com.gameplatform.common.result.Result 一致)
 // ---------------------------------------------------------------------------
 function ok(res, data) {
-  sendJson(res, 200, { code: 0, message: 'ok', data: data ?? null });
+  sendJson(res, 200, { code: 200, message: 'ok', data: data ?? null });
 }
 function fail(res, msg, code = 1) {
   sendJson(res, 200, { code, message: msg || 'error', data: null });

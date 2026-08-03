@@ -9,6 +9,18 @@ const mode = detectMode();
 const initialProps = getInitialProps();
 const loadError = ref<string | null>(null);
 
+/** 将后端返回的资源路径适配到当前部署 base,避免 standalone /ui/ 下 404
+ *  - 绝对路径(/assets/x) → /ui/assets/x
+ *  - 相对路径(assets/x) → /ui/assets/x
+ *  - 外链/DataURI 原样返回 */
+const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+function resolveAsset(url: string): string {
+  if (!url) return url;
+  if (/^(https?:|data:)/i.test(url)) return url;
+  const norm = url.startsWith('/') ? url : `/${url}`;
+  return `${base}${norm}`;
+}
+
 onMounted(async () => {
   try {
     info.value = await api.getInfo();
@@ -22,7 +34,7 @@ onMounted(async () => {
   <div class="app-shell">
     <header class="app-header">
       <div class="app-title">
-        <img v-if="info?.icon" :src="`/assets/icon.png`" alt="icon" class="app-icon" />
+        <img v-if="info?.icon" :src="resolveAsset(info.icon)" :alt="info.gameName || 'icon'" class="app-icon" />
         <h1>{{ info?.gameName ?? '七日杀' }} 服务管理</h1>
         <span v-if="info?.version" class="version-tag">v{{ info.version }}</span>
         <span class="mode-tag">{{ mode }}</span>

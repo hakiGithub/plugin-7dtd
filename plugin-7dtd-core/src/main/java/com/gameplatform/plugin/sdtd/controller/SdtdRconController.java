@@ -1,7 +1,7 @@
 package com.gameplatform.plugin.sdtd.controller;
 
 import com.gameplatform.common.result.Result;
-import com.gameplatform.plugin.api.InstanceQueryService;
+import com.gameplatform.plugin.service.InstanceQueryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -49,7 +49,34 @@ public class SdtdRconController {
         return Result.success(info);
     }
 
+    /**
+     * RCON 连接信息(POST,与前端 /api/index.ts 调用一致)。
+     * connected 反映目标实例是否处于 RUNNING(可下发 RCON 命令)状态。
+     */
+    @PostMapping("/info")
+    public Result<Map<String, Object>> info(@RequestBody(required = false) InfoRequest req) {
+        Map<String, Object> info = new LinkedHashMap<>();
+        info.put("protocol", "host-executeCommand");
+        info.put("note", "命令由宿主实例通道(telnet/RCON/控制台)执行,插件仅作 HTTP 透传,不分级不审计");
+        Long instanceId = req == null ? null : req.getInstanceId();
+        boolean connected = false;
+        if (instanceId != null) {
+            Object status = instanceQueryService.getInstanceStatus(instanceId);
+            connected = status instanceof com.gameplatform.vo.InstanceVO
+                    && "RUNNING".equals(((com.gameplatform.vo.InstanceVO) status).getStatus());
+        }
+        info.put("connected", connected);
+        return Result.success(info);
+    }
+
     // ============= 请求体 =============
+
+    public static class InfoRequest {
+        private Long instanceId;
+
+        public Long getInstanceId() { return instanceId; }
+        public void setInstanceId(Long instanceId) { this.instanceId = instanceId; }
+    }
 
     public static class ExecuteRequest {
         private Long instanceId;

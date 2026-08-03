@@ -24,8 +24,12 @@ public class SdtdWebDashboardConfigSpec implements Serializable {
     /** 关联实例 ID */
     private Long instanceId;
 
-    /** WebDashboard 完整 URL(含协议端口),如 http://1.2.3.4:8080/ */
-    private String url;
+    /** WebDashboard 完整 URL(含协议端口),如 http://1.2.3.4:8080/
+     *  <p>字段名对齐前端 MapCenterView(spec.dashboardUrl),勿改为 url。</p> */
+    private String dashboardUrl;
+
+    /** 是否启用(对齐前端 spec.enabled) */
+    private Boolean enabled;
 
     /** 端口(冗余,便于运维查阅) */
     private Integer port;

@@ -1,8 +1,8 @@
 package com.gameplatform.plugin.sdtd.repository;
 
-import com.gameplatform.plugin.api.AbstractExtension;
-import com.gameplatform.plugin.api.ExtensionClient;
-import com.gameplatform.plugin.api.ListOptions;
+import com.gameplatform.api.extension.AbstractExtension;
+import com.gameplatform.plugin.extension.ExtensionClient;
+import com.gameplatform.plugin.extension.ListOptions;
 import com.gameplatform.plugin.sdtd.extension.event.SdtdChatLog;
 import com.gameplatform.plugin.sdtd.extension.event.SdtdChatLogSpec;
 import com.gameplatform.plugin.sdtd.extension.event.SdtdJoinLeaveLog;

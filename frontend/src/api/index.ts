@@ -19,8 +19,8 @@ http.interceptors.request.use((config) => {
 });
 
 // 统一响应处理: 解包宿主 Result 信封 { code, message, data }
-//   code === 0 → 返回 data (业务载荷)
-//   code !== 0 → reject, 由调用方 .catch 处理错误
+//   code === 0 || code === 200 → 返回 data (业务载荷)
+//   其他 code → reject, 由调用方 .catch 处理错误
 http.interceptors.response.use(
   (response) => {
     const body = response.data as {
@@ -29,7 +29,10 @@ http.interceptors.response.use(
       msg?: string;
       data?: unknown;
     };
-    if (body && typeof body === 'object' && 'code' in body && body.code !== 0) {
+    const isSuccessCode = body && typeof body === 'object' && 'code' in body
+      ? (body.code === 0 || body.code === 200)
+      : true;
+    if (!isSuccessCode) {
       return Promise.reject(new Error(body.message || body.msg || '请求失败'));
     }
     return response;

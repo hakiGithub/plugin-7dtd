@@ -1,6 +1,6 @@
 [
   {
-    "name": "AllocsCommandsAndTeleport",
+    "name": "Allocs Commands and Teleport",
     "version": "1.0",
     "description": "Alloc 的常用命令与传送扩展(提供 telnet/WebDashboard 之外的基础指令,如 give/tele/spawnentity)。CSMM modlet 通常依赖其命令子集。",
     "author": "Alloc",

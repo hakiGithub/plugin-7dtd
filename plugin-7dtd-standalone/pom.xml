@@ -24,11 +24,17 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- 宿主 SDK 也需要 (实现在本模块内,需要 SDK 接口) -->
+        <!-- 宿主 SDK 也需要 (实现在本模块内,需要 SDK 接口/共享 DTO)。
+             standalone 必须将这些以 compile 打进 fat jar,否则运行时 ClassNotFound。 -->
         <dependency>
             <groupId>com.gameplatform</groupId>
             <artifactId>game-platform-plugin</artifactId>
-            <scope>provided</scope>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.gameplatform</groupId>
+            <artifactId>game-platform-api</artifactId>
+            <scope>compile</scope>
         </dependency>
 
         <!-- Spring Boot (本模块是独立 Spring Boot 应用,实打实的依赖) -->

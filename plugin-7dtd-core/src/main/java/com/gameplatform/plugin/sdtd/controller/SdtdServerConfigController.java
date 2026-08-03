@@ -1,10 +1,10 @@
 package com.gameplatform.plugin.sdtd.controller;
 
 import com.gameplatform.common.result.Result;
-import com.gameplatform.plugin.api.ExtensionClient;
-import com.gameplatform.plugin.api.exception.DuplicateExtensionException;
-import com.gameplatform.plugin.api.exception.ExtensionNotFoundException;
-import com.gameplatform.plugin.api.exception.OptimisticLockException;
+import com.gameplatform.plugin.extension.ExtensionClient;
+import com.gameplatform.plugin.extension.exception.DuplicateExtensionException;
+import com.gameplatform.plugin.extension.exception.ExtensionNotFoundException;
+import com.gameplatform.plugin.extension.exception.OptimisticLockException;
 import com.gameplatform.plugin.sdtd.extension.SdtdServerConfig;
 import com.gameplatform.plugin.sdtd.extension.SdtdServerConfigSpec;
 import com.gameplatform.plugin.sdtd.service.SdtdServerConfigService;
@@ -166,12 +166,12 @@ public class SdtdServerConfigController {
     }
 
     public static class UpdateRequest {
-        private Long version;
+        private Integer version;
         private String status;
         private SdtdServerConfigSpec spec;
 
-        public Long getVersion() { return version; }
-        public void setVersion(Long version) { this.version = version; }
+        public Integer getVersion() { return version; }
+        public void setVersion(Integer version) { this.version = version; }
         public String getStatus() { return status; }
         public void setStatus(String status) { this.status = status; }
         public SdtdServerConfigSpec getSpec() { return spec; }

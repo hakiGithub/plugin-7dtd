@@ -15,6 +15,12 @@ const infoText = ref('');
 const fileInput = ref<HTMLInputElement | null>(null);
 const modletName = ref('');
 const catalogId = ref('');
+const selectedFileName = ref('未选择任何文件');
+
+function onFileChange(e: Event) {
+  const f = (e.target as HTMLInputElement).files?.[0];
+  selectedFileName.value = f ? f.name : '未选择任何文件';
+}
 
 function setError(e: unknown) {
   error.value = (e as Error).message || String(e);
@@ -132,7 +138,11 @@ onMounted(() => {
     <!-- 已安装 -->
     <div v-if="tab === 'installed'">
       <div class="toolbar">
-        <input type="file" accept=".zip" ref="fileInput" />
+        <label class="file-label">
+          <input type="file" accept=".zip" ref="fileInput" @change="onFileChange" />
+          <span class="file-btn">选择文件</span>
+          <span class="file-name">{{ selectedFileName }}</span>
+        </label>
         <input v-model="modletName" placeholder="modlet 名(可选,默认取文件名)" class="name" />
         <button @click="upload" :disabled="loading">上传并部署</button>
       </div>
@@ -200,6 +210,10 @@ onMounted(() => {
 .tabs button.active { background: #2d7d46; color: #fff; }
 .toolbar { display: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
 .toolbar .name { width: 220px; padding: 8px 10px; background: #1e1e1e; border: 1px solid #333; color: #eee; border-radius: 6px; }
+.file-label { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.file-label input[type="file"] { position: absolute; opacity: 0; width: 0; height: 0; }
+.file-btn { padding: 8px 14px; background: #2d7d46; color: #fff; border: none; border-radius: 6px; font-size: 14px; }
+.file-name { color: #aaa; font-size: 13px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toolbar select { padding: 8px 10px; background: #1e1e1e; border: 1px solid #333; color: #eee; border-radius: 6px; }
 button { padding: 8px 14px; background: #2d7d46; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
 button:disabled { opacity: 0.5; }

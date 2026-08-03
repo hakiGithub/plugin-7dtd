@@ -1,8 +1,8 @@
 package com.gameplatform.plugin.sdtd.extension;
 
-import com.gameplatform.plugin.api.AbstractExtension;
-import com.gameplatform.plugin.api.ExtensionModel;
-import com.gameplatform.plugin.api.ExtensionModel.Strategy;
+import com.gameplatform.api.extension.AbstractExtension;
+import com.gameplatform.plugin.extension.ExtensionModel;
+import com.gameplatform.plugin.extension.Strategy;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -19,7 +19,7 @@ public class SdtdWebDashboardConfig extends AbstractExtension<SdtdWebDashboardCo
 
     private String name;
     private String status;
-    private Long version;
+    private Integer version;
 
     @Override
     public String getName() { return name; }
@@ -35,7 +35,7 @@ public class SdtdWebDashboardConfig extends AbstractExtension<SdtdWebDashboardCo
         public Builder id(String id) { obj.setId(id); return this; }
         public Builder name(String name) { obj.name = name; return this; }
         public Builder status(String status) { obj.status = status; return this; }
-        public Builder version(Long version) { obj.version = version; return this; }
+        public Builder version(Integer version) { obj.version = version; return this; }
         public Builder spec(SdtdWebDashboardConfigSpec spec) { obj.setSpec(spec); return this; }
         public SdtdWebDashboardConfig build() { return obj; }
     }

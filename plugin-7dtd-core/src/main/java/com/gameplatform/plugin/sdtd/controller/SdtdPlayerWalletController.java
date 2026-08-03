@@ -1,8 +1,8 @@
 package com.gameplatform.plugin.sdtd.controller;
 
 import com.gameplatform.common.result.Result;
-import com.gameplatform.plugin.api.ExtensionClient;
-import com.gameplatform.plugin.api.exception.OptimisticLockException;
+import com.gameplatform.plugin.extension.ExtensionClient;
+import com.gameplatform.plugin.extension.exception.OptimisticLockException;
 import com.gameplatform.plugin.sdtd.extension.SdtdPlayerWallet;
 import com.gameplatform.plugin.sdtd.extension.SdtdPlayerWalletSpec;
 import com.gameplatform.plugin.sdtd.service.SdtdWalletService;
@@ -101,7 +101,8 @@ public class SdtdPlayerWalletController {
                 spec.setBalance(((Number) body.get("balance")).longValue());
             }
             try {
-                return Result.success(client.update(w));
+                client.update(w);
+                return Result.success(w);
             } catch (OptimisticLockException e) {
                 return Result.fail("资源冲突: 已存在");
             }

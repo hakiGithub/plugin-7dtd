@@ -1,8 +1,8 @@
 package com.gameplatform.plugin.sdtd.extension;
 
-import com.gameplatform.plugin.api.AbstractExtension;
-import com.gameplatform.plugin.api.ExtensionModel;
-import com.gameplatform.plugin.api.ExtensionModel.Strategy;
+import com.gameplatform.api.extension.AbstractExtension;
+import com.gameplatform.plugin.extension.ExtensionModel;
+import com.gameplatform.plugin.extension.Strategy;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -37,7 +37,7 @@ public class SdtdServerConfig extends AbstractExtension<SdtdServerConfigSpec> {
     private String status;
 
     /** 乐观锁版本号,由存储层在 get 时填入,update 时回写 */
-    private Long version;
+    private Integer version;
 
     @Override
     public String getName() {
@@ -71,7 +71,7 @@ public class SdtdServerConfig extends AbstractExtension<SdtdServerConfigSpec> {
             return this;
         }
 
-        public Builder version(Long version) {
+        public Builder version(Integer version) {
             obj.version = version;
             return this;
         }

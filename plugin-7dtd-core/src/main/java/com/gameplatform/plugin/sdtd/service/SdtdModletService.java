@@ -2,8 +2,8 @@ package com.gameplatform.plugin.sdtd.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gameplatform.plugin.api.FileInfo;
-import com.gameplatform.plugin.api.InstanceFileService;
+import com.gameplatform.plugin.service.FileAccessService.FileInfo;
+import com.gameplatform.plugin.service.InstanceFileService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -107,7 +107,7 @@ public class SdtdModletService {
     }
 
     /** 从仓库清单下载并部署 */
-    public String installFromCatalog(long instanceId, String catalogId) throws IOException {
+    public String installFromCatalog(long instanceId, String catalogId) throws IOException, InterruptedException {
         CatalogItem item = loadCatalogMap().get(catalogId);
         if (item == null) {
             throw new IllegalArgumentException("仓库中无此 modlet: " + catalogId);

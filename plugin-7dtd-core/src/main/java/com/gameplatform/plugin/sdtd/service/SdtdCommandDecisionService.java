@@ -1,6 +1,6 @@
 package com.gameplatform.plugin.sdtd.service;
 
-import com.gameplatform.plugin.api.ExtensionClient;
+import com.gameplatform.plugin.extension.ExtensionClient;
 import com.gameplatform.plugin.sdtd.extension.SdtdCommandConfig;
 import com.gameplatform.plugin.sdtd.extension.SdtdCommandConfigSpec;
 import org.springframework.beans.factory.annotation.Autowired;

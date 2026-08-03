@@ -1,8 +1,8 @@
 package com.gameplatform.plugin.sdtd.controller;
 
 import com.gameplatform.common.result.Result;
-import com.gameplatform.plugin.api.ExtensionClient;
-import com.gameplatform.plugin.api.exception.ExtensionNotFoundException;
+import com.gameplatform.plugin.extension.ExtensionClient;
+import com.gameplatform.plugin.extension.exception.ExtensionNotFoundException;
 import com.gameplatform.plugin.sdtd.extension.SdtdWebDashboardConfig;
 import com.gameplatform.plugin.sdtd.extension.SdtdWebDashboardConfigSpec;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,18 +29,24 @@ public class SdtdWebDashboardController {
         this.client = client;
     }
 
-    /** 读取某实例的 WebDashboard 配置 */
+    /** 读取某实例的 WebDashboard 配置(未配置时返回默认空配置,便于前端直接渲染) */
     @GetMapping("/instance/{instanceId}")
     public Result<SdtdWebDashboardConfig> get(@PathVariable Long instanceId) {
         return client.get(SdtdWebDashboardConfig.class, String.valueOf(instanceId))
                 .map(Result::success)
-                .orElseGet(() -> Result.fail("资源不存在"));
+                .orElseGet(() -> Result.success(SdtdWebDashboardConfig.builder()
+                        .name(String.valueOf(instanceId))
+                        .status("ACTIVE")
+                        .spec(new SdtdWebDashboardConfigSpec())
+                        .build()));
     }
 
-    /** 新建/覆盖保存 */
+    /** 新建/覆盖保存 - 请求体对齐前端: { name, spec: { dashboardUrl, enabled } } */
     @PostMapping("/instance/{instanceId}")
     public Result<SdtdWebDashboardConfig> create(@PathVariable Long instanceId,
-                                                         @RequestBody SdtdWebDashboardConfigSpec spec) {
+                                                         @RequestBody SaveRequest req) {
+        SdtdWebDashboardConfigSpec spec = req.getSpec();
+        if (spec == null) spec = new SdtdWebDashboardConfigSpec();
         spec.setInstanceId(instanceId);
         SdtdWebDashboardConfig cfg = SdtdWebDashboardConfig.builder()
                 .name(String.valueOf(instanceId))
@@ -52,26 +58,33 @@ public class SdtdWebDashboardController {
                 client.get(SdtdWebDashboardConfig.class, String.valueOf(instanceId)).orElse(cfg));
     }
 
-    /** 更新(需带 version 乐观锁) */
+    /**
+     * 更新/保存 - 前端 saveWebDashboard 始终以 PUT 调用且不带 version,故此处采用 upsert 语义:
+     * 资源已存在则按现有 version 更新(乐观锁),不存在则新建。
+     * 请求体对齐前端: { name, spec: { dashboardUrl, enabled }, version? }
+     */
     @PutMapping("/instance/{instanceId}")
     public Result<SdtdWebDashboardConfig> update(@PathVariable Long instanceId,
-                                                         @RequestBody UpdateRequest req) {
+                                                         @RequestBody SaveRequest req) {
         Optional<SdtdWebDashboardConfig> opt = client.get(SdtdWebDashboardConfig.class, String.valueOf(instanceId));
-        if (opt.isEmpty()) {
-            return Result.fail("资源不存在");
-        }
-        SdtdWebDashboardConfig existing = opt.get();
-        req.getSpec().setInstanceId(instanceId);
-        SdtdWebDashboardConfig toUpdate = SdtdWebDashboardConfig.builder()
-                .id(existing.getId())
+        SdtdWebDashboardConfigSpec spec = req.getSpec();
+        if (spec == null) spec = new SdtdWebDashboardConfigSpec();
+        spec.setInstanceId(instanceId);
+        SdtdWebDashboardConfig toSave = SdtdWebDashboardConfig.builder()
                 .name(String.valueOf(instanceId))
-                .status(existing.getStatus())
-                .version(req.getVersion() != null ? req.getVersion() : existing.getVersion())
-                .spec(req.getSpec())
+                .status("ACTIVE")
+                .spec(spec)
                 .build();
-        client.update(toUpdate);
+        if (opt.isPresent()) {
+            SdtdWebDashboardConfig existing = opt.get();
+            toSave.setId(existing.getId());
+            toSave.setVersion(req.getVersion() != null ? req.getVersion() : existing.getVersion());
+            client.update(toSave);
+        } else {
+            client.create(toSave);
+        }
         return Result.success(
-                client.get(SdtdWebDashboardConfig.class, String.valueOf(instanceId)).orElse(toUpdate));
+                client.get(SdtdWebDashboardConfig.class, String.valueOf(instanceId)).orElse(toSave));
     }
 
     /** 删除 */
@@ -87,13 +100,17 @@ public class SdtdWebDashboardController {
 
     // ============= 请求体 =============
 
-    public static class UpdateRequest {
-        private Long version;
+    /** 保存请求 - 对齐前端 MapCenterView: { name, spec: { dashboardUrl, enabled }, version? } */
+    public static class SaveRequest {
+        private String name;
         private SdtdWebDashboardConfigSpec spec;
+        private Integer version;
 
-        public Long getVersion() { return version; }
-        public void setVersion(Long version) { this.version = version; }
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
         public SdtdWebDashboardConfigSpec getSpec() { return spec; }
         public void setSpec(SdtdWebDashboardConfigSpec spec) { this.spec = spec; }
+        public Integer getVersion() { return version; }
+        public void setVersion(Integer version) { this.version = version; }
     }
 }

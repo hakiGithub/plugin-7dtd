@@ -1,11 +1,11 @@
 package com.gameplatform.plugin.sdtd.controller;
 
 import com.gameplatform.common.result.Result;
-import com.gameplatform.plugin.api.ExtensionClient;
-import com.gameplatform.plugin.api.ListOptions;
-import com.gameplatform.plugin.api.exception.DuplicateExtensionException;
-import com.gameplatform.plugin.api.exception.ExtensionNotFoundException;
-import com.gameplatform.plugin.api.exception.OptimisticLockException;
+import com.gameplatform.plugin.extension.ExtensionClient;
+import com.gameplatform.plugin.extension.ListOptions;
+import com.gameplatform.plugin.extension.exception.DuplicateExtensionException;
+import com.gameplatform.plugin.extension.exception.ExtensionNotFoundException;
+import com.gameplatform.plugin.extension.exception.OptimisticLockException;
 import com.gameplatform.plugin.sdtd.extension.SdtdScheduledTask;
 import com.gameplatform.plugin.sdtd.extension.SdtdScheduledTaskSpec;
 import com.gameplatform.plugin.sdtd.scheduler.SdtdTaskScheduler;
@@ -63,9 +63,9 @@ public class SdtdScheduledTaskController {
                 .spec(spec)
                 .build();
         try {
-            SdtdScheduledTask created = client.create(task);
+            client.create(task);
             scheduler.refreshAll();
-            return Result.success(created);
+            return Result.success(task);
         } catch (DuplicateExtensionException e) {
             return Result.fail("资源冲突: 已存在");
         }
@@ -81,9 +81,9 @@ public class SdtdScheduledTaskController {
         SdtdScheduledTask existing = opt.get();
         existing.setSpec(spec);
         try {
-            SdtdScheduledTask updated = client.update(existing);
+            client.update(existing);
             scheduler.refreshAll();
-            return Result.success(updated);
+            return Result.success(existing);
         } catch (OptimisticLockException e) {
             return Result.fail("资源冲突: 已存在");
         }
@@ -108,7 +108,7 @@ public class SdtdScheduledTaskController {
             if (taskId == null) {
                 return Result.fail("资源不存在");
             }
-            return Result.success(java.util.Map.of("accepted", true, "taskId", taskId));
+            return Result.success(java.util.Map.of("result", "triggered", "accepted", true, "taskId", taskId));
         } catch (IllegalArgumentException e) {
             return Result.fail(e.getMessage() != null ? e.getMessage() : "参数错误");
         }

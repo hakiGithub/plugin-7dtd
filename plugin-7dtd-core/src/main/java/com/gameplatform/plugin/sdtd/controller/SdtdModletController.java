@@ -84,10 +84,10 @@ public class SdtdModletController {
 
     @PostMapping("/{name}/disable")
     public Result<?> disable(@RequestParam long instanceId,
-                                     @PathVariable String name) {
+                                    @PathVariable String name) {
         try {
             modletService.disableModlet(instanceId, name);
-            return Result.success(Map.of("disabled", true, "name", name));
+            return Result.success(Map.of("enabled", false, "name", name));
         } catch (Exception e) {
             return Result.fail(e.getMessage() != null ? e.getMessage() : "服务器内部错误");
         }

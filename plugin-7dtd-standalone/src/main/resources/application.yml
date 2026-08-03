@@ -8,10 +8,6 @@ spring:
     multipart:
       max-file-size: 100MB
       max-request-size: 100MB
-  # standalone 模式: 把 plugin-7dtd-core 前端产物作为静态资源
-  web:
-    resources:
-      static-locations: classpath:/ui/,classpath:/static/,file:./ui/
 
 # 自定义配置
 sdtd:

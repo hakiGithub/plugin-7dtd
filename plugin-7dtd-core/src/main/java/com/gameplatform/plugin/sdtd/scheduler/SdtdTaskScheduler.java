@@ -1,9 +1,8 @@
 package com.gameplatform.plugin.sdtd.scheduler;
 
-import com.gameplatform.plugin.api.ExtensionClient;
-import com.gameplatform.plugin.api.TaskService;
-import com.gameplatform.plugin.api.TaskSubmitRequest;
+import com.gameplatform.plugin.extension.ExtensionClient;
 import com.gameplatform.plugin.sdtd.extension.SdtdScheduledTask;
+import com.gameplatform.plugin.sdtd.extension.SdtdScheduledTaskSpec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,8 +21,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * M5 计划任务调度器 - 动态注册 cron。
  * <p>
  * 实现 SchedulingConfigurer,在容器刷新与 CRUD 变更时,把启用的 SdtdScheduledTask
- * 注册为 Spring CronTask。cron 到点后提交一次性宿主 TaskHandler(sdtd-scheduled-command)执行 RCON 命令。
- * 设计见 ADR-0004: 调度与执行解耦,利用宿主任务中心的历史/重试/超时能力。
+ * 注册为 Spring CronTask。cron 到点后由 {@link SdtdScheduledCommandHandler} 直接调宿主
+ * executeCommand 执行 RCON 命令。
+ * 设计见 ADR-0004 / ADR-0014: 计划与执行解耦。原设计为提交宿主一次性任务(依赖 TaskService /
+ * TaskHandler,该模型在 SDK 1.0.0 中不存在),改为插件内直接执行。
  * </p>
  */
 @Configuration
@@ -33,16 +34,16 @@ public class SdtdTaskScheduler implements org.springframework.scheduling.annotat
     private static final Logger log = LoggerFactory.getLogger(SdtdTaskScheduler.class);
 
     private final ExtensionClient client;
-    private final TaskService taskService;
+    private final SdtdScheduledCommandHandler commandHandler;
 
     private ScheduledTaskRegistrar registrar;
     private final Map<String, ScheduledTask> scheduledTasks = new ConcurrentHashMap<>();
     private volatile boolean initialized = false;
 
     @Autowired
-    public SdtdTaskScheduler(ExtensionClient client, TaskService taskService) {
+    public SdtdTaskScheduler(ExtensionClient client, SdtdScheduledCommandHandler commandHandler) {
         this.client = client;
-        this.taskService = taskService;
+        this.commandHandler = commandHandler;
     }
 
     @Override
@@ -67,7 +68,7 @@ public class SdtdTaskScheduler implements org.springframework.scheduling.annotat
 
         List<SdtdScheduledTask> tasks = client.listAll(SdtdScheduledTask.class);
         for (SdtdScheduledTask task : tasks) {
-            var spec = task.getSpec();
+            SdtdScheduledTaskSpec spec = task.getSpec();
             if (spec.getEnabled() == null || !spec.getEnabled()) {
                 continue;
             }
@@ -95,21 +96,13 @@ public class SdtdTaskScheduler implements org.springframework.scheduling.annotat
         log.info("已注册 {} 个 7dtd 计划任务", scheduledTasks.size());
     }
 
-    /** cron 触发: 提交一次性宿主任务执行 RCON 命令 */
+    /** cron 触发: 直接调命令执行器执行 RCON 命令 */
     private void trigger(String taskId, Long instanceId, String command, String displayName) {
         try {
-            taskService.submit(TaskSubmitRequest.builder()
-                    .taskType("sdtd-scheduled-command")
-                    .source("SDTD")
-                    .scopeType("GLOBAL")
-                    .payload(Map.of(
-                            "instanceId", instanceId,
-                            "command", command,
-                            "taskName", displayName))
-                    .build());
-            log.info("计划任务 {} 已提交执行 (instance={})", displayName, instanceId);
+            Map<String, Object> result = commandHandler.execute(instanceId, command, displayName);
+            log.info("计划任务 {} 已执行 (instance={}): {}", displayName, instanceId, result.get("output"));
         } catch (Exception e) {
-            log.error("计划任务 {} 提交失败", displayName, e);
+            log.error("计划任务 {} 执行失败", displayName, e);
         }
     }
 
@@ -117,7 +110,7 @@ public class SdtdTaskScheduler implements org.springframework.scheduling.annotat
         return initialized;
     }
 
-    /** 手动立即触发某个计划任务(按 name 查,提交一次性宿主任务) */
+    /** 手动立即触发某个计划任务(按 name 查,直接执行) */
     public String triggerNowByName(String name) {
         Optional<SdtdScheduledTask> opt = client.get(SdtdScheduledTask.class, name);
         if (opt.isEmpty()) {
@@ -131,16 +124,10 @@ public class SdtdTaskScheduler implements org.springframework.scheduling.annotat
                 spec.getDisplayName() == null ? name : spec.getDisplayName());
     }
 
-    /** 提交一次性宿主任务执行 RCON 命令,返回 taskId */
+    /** 立即执行一条计划任务命令,返回执行摘要字符串 */
     public String submitTask(Long instanceId, String command, String displayName) {
-        return taskService.submit(TaskSubmitRequest.builder()
-                .taskType("sdtd-scheduled-command")
-                .source("SDTD")
-                .scopeType("GLOBAL")
-                .payload(Map.of(
-                        "instanceId", instanceId,
-                        "command", command,
-                        "taskName", displayName))
-                .build());
+        Map<String, Object> result = commandHandler.execute(instanceId, command, displayName);
+        return "executed:" + instanceId + ":"
+                + (result.get("output") == null ? "" : result.get("output"));
     }
 }

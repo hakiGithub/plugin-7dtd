@@ -1,7 +1,7 @@
 package com.gameplatform.plugin.sdtd;
 
-import com.gameplatform.plugin.api.GameEnhancementExtension;
-import com.gameplatform.plugin.api.PluginContext;
+import com.gameplatform.plugin.extension.GameEnhancementExtension;
+import com.gameplatform.plugin.context.PluginContext;
 import org.pf4j.Extension;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

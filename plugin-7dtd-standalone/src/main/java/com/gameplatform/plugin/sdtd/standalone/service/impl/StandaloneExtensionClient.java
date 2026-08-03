@@ -1,11 +1,11 @@
 package com.gameplatform.plugin.sdtd.standalone.service.impl;
 
-import com.gameplatform.plugin.api.AbstractExtension;
-import com.gameplatform.plugin.api.ExtensionClient;
-import com.gameplatform.plugin.api.ListOptions;
-import com.gameplatform.plugin.api.exception.DuplicateExtensionException;
-import com.gameplatform.plugin.api.exception.ExtensionNotFoundException;
-import com.gameplatform.plugin.api.exception.OptimisticLockException;
+import com.gameplatform.api.extension.AbstractExtension;
+import com.gameplatform.plugin.extension.ExtensionClient;
+import com.gameplatform.plugin.extension.ListOptions;
+import com.gameplatform.plugin.extension.exception.DuplicateExtensionException;
+import com.gameplatform.plugin.extension.exception.ExtensionNotFoundException;
+import com.gameplatform.plugin.extension.exception.OptimisticLockException;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -33,7 +33,7 @@ public class StandaloneExtensionClient implements ExtensionClient {
     private static final String STANDALONE_PLUGIN_ID = "sdtd";
 
     private final Map<String, Map<String, AbstractExtension<?>>> store = new ConcurrentHashMap<>();
-    private final Map<String, Long> versionStore = new ConcurrentHashMap<>();
+    private final Map<String, Integer> versionStore = new ConcurrentHashMap<>();
     private final AtomicLong idSeq = new AtomicLong(1L);
 
     private String key(Class<?> cls, String name) {
@@ -48,14 +48,14 @@ public class StandaloneExtensionClient implements ExtensionClient {
     public <T extends AbstractExtension<?>> void create(T ext) {
         String k = key(ext.getClass(), ext.getName());
         if (bucket().containsKey(k)) {
-            throw new DuplicateExtensionException(STANDALONE_PLUGIN_ID, ext.getName());
+            throw new DuplicateExtensionException("sdtd: 重复资源 " + ext.getName());
         }
         if (ext.getId() == null) {
             ext.setId(String.valueOf(idSeq.getAndIncrement()));
         }
-        ext.setVersion(0L);
+        ext.setVersion(0);
         bucket().put(k, ext);
-        versionStore.put(k, 0L);
+        versionStore.put(k, 0);
     }
 
     @Override
@@ -64,12 +64,11 @@ public class StandaloneExtensionClient implements ExtensionClient {
         String k = key(ext.getClass(), ext.getName());
         AbstractExtension<?> existing = bucket().get(k);
         if (existing == null) {
-            throw new ExtensionNotFoundException(STANDALONE_PLUGIN_ID, ext.getName());
+            throw new ExtensionNotFoundException("sdtd: 资源不存在 " + ext.getName());
         }
-        Long current = versionStore.get(k);
+        Integer current = versionStore.get(k);
         if (ext.getVersion() == null || !ext.getVersion().equals(current)) {
-            throw new OptimisticLockException(STANDALONE_PLUGIN_ID, ext.getName(),
-                    ext.getVersion(), current);
+            throw new OptimisticLockException("sdtd: 版本冲突 " + ext.getName());
         }
         ext.setVersion(current + 1);
         bucket().put(k, ext);
@@ -79,7 +78,7 @@ public class StandaloneExtensionClient implements ExtensionClient {
     @Override
     public <T extends AbstractExtension<?>> void delete(Class<T> cls, String name) {
         if (bucket().remove(key(cls, name)) == null) {
-            throw new ExtensionNotFoundException(STANDALONE_PLUGIN_ID, name);
+            throw new ExtensionNotFoundException("sdtd: 资源不存在 " + name);
         }
         versionStore.remove(key(cls, name));
     }
@@ -93,7 +92,7 @@ public class StandaloneExtensionClient implements ExtensionClient {
                 return;
             }
         }
-        throw new ExtensionNotFoundException(STANDALONE_PLUGIN_ID, id);
+        throw new ExtensionNotFoundException("sdtd: 资源不存在 " + id);
     }
 
     @Override
@@ -138,7 +137,7 @@ public class StandaloneExtensionClient implements ExtensionClient {
     public <T extends AbstractExtension<?>> T updateStatus(Class<T> cls, String name, String status) {
         Optional<T> opt = get(cls, name);
         if (opt.isEmpty()) {
-            throw new ExtensionNotFoundException(STANDALONE_PLUGIN_ID, name);
+            throw new ExtensionNotFoundException("sdtd: 资源不存在 " + name);
         }
         T ext = opt.get();
         ext.setStatus(status);
@@ -150,7 +149,7 @@ public class StandaloneExtensionClient implements ExtensionClient {
     public <T extends AbstractExtension<?>> T updateStatusById(Class<T> cls, String id, String status) {
         Optional<T> opt = getById(cls, id);
         if (opt.isEmpty()) {
-            throw new ExtensionNotFoundException(STANDALONE_PLUGIN_ID, id);
+            throw new ExtensionNotFoundException("sdtd: 资源不存在 " + id);
         }
         T ext = opt.get();
         ext.setStatus(status);

@@ -1,9 +1,9 @@
 package com.gameplatform.plugin.sdtd.controller;
 
 import com.gameplatform.common.result.Result;
-import com.gameplatform.plugin.api.ExtensionClient;
-import com.gameplatform.plugin.api.ListOptions;
-import com.gameplatform.plugin.api.exception.ExtensionNotFoundException;
+import com.gameplatform.plugin.extension.ExtensionClient;
+import com.gameplatform.plugin.extension.ListOptions;
+import com.gameplatform.plugin.extension.exception.ExtensionNotFoundException;
 import com.gameplatform.plugin.sdtd.extension.SdtdPlayerProfile;
 import com.gameplatform.plugin.sdtd.extension.SdtdPlayerProfileSpec;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -121,11 +121,11 @@ public class SdtdPlayerProfileController {
     // ============= 请求体 =============
 
     public static class UpdateRequest {
-        private Long version;
+        private Integer version;
         private SdtdPlayerProfileSpec spec;
 
-        public Long getVersion() { return version; }
-        public void setVersion(Long version) { this.version = version; }
+        public Integer getVersion() { return version; }
+        public void setVersion(Integer version) { this.version = version; }
         public SdtdPlayerProfileSpec getSpec() { return spec; }
         public void setSpec(SdtdPlayerProfileSpec spec) { this.spec = spec; }
     }

@@ -1,7 +1,7 @@
 package com.gameplatform.plugin.sdtd.service;
 
-import com.gameplatform.plugin.api.ExtensionClient;
-import com.gameplatform.plugin.api.exception.OptimisticLockException;
+import com.gameplatform.plugin.extension.ExtensionClient;
+import com.gameplatform.plugin.extension.exception.OptimisticLockException;
 import com.gameplatform.plugin.sdtd.extension.SdtdPlayerWallet;
 import com.gameplatform.plugin.sdtd.extension.SdtdPlayerWalletSpec;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,7 +50,8 @@ public class SdtdWalletService {
                         .build())
                 .build();
         try {
-            return client.create(wallet);
+            client.create(wallet);
+            return wallet;
         } catch (Exception e) {
             // 并发创建,重试取已存在的
             return client.get(SdtdPlayerWallet.class, steamId).orElse(wallet);
@@ -103,7 +104,8 @@ public class SdtdWalletService {
             spec.setUpdatedAt(System.currentTimeMillis());
             current.setSpec(spec);
             try {
-                return client.update(current);
+                client.update(current);
+                return current;
             } catch (OptimisticLockException e) {
                 // 版本冲突,重新读取后重试
                 wallet = current;

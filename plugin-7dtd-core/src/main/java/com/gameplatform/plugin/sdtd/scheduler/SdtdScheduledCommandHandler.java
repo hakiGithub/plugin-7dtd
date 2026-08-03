@@ -1,25 +1,26 @@
 package com.gameplatform.plugin.sdtd.scheduler;
 
-import com.gameplatform.plugin.api.CommandResult;
-import com.gameplatform.plugin.api.InstanceQueryService;
-import com.gameplatform.plugin.api.TaskContext;
-import com.gameplatform.plugin.api.TaskHandler;
-import com.gameplatform.plugin.api.TaskPayload;
-import com.gameplatform.plugin.api.TaskResult;
+import com.gameplatform.plugin.service.InstanceQueryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * M5 计划任务命令执行 Handler - 由宿主 TaskService 调度执行。
+ * M5 计划任务命令执行器 - 由 SdtdTaskScheduler 在 cron 触发或手动触发时直接调用。
  * <p>
- * 被 SdtdTaskScheduler 在 cron 触发时 submit 一次性任务,这里真正调宿主 executeCommand 发 RCON 命令。
- * source 由框架自动填充为 SDTD。
+ * 真正调宿主 {@code InstanceQueryService.executeCommand} 向实例发送 RCON 命令。
+ * </p>
+ * <p>
+ * 说明: 原设计依赖宿主 TaskService / TaskHandler 异步任务模型(提交一次性任务到宿主任务中心,
+ * 由 TaskHandler 异步执行并附带重试/超时/进度上报)。经核对 SDK 1.0.0 并不提供该 Task API,
+ * 故改为插件内直接执行 - 周期调度本就在插件内由 Spring SchedulingConfigurer 完成,此处仅负责
+ * "到点执行命令",无额外异步/重试框架依赖。若未来主应用补齐 Task API,可在此处恢复异步提交。
  * </p>
  */
 @Component
-public class SdtdScheduledCommandHandler implements TaskHandler {
+public class SdtdScheduledCommandHandler {
 
     private final InstanceQueryService instanceQueryService;
 
@@ -28,51 +29,27 @@ public class SdtdScheduledCommandHandler implements TaskHandler {
         this.instanceQueryService = instanceQueryService;
     }
 
-    @Override
-    public String getType() { return "sdtd-scheduled-command"; }
-
-    @Override
-    public String getDisplayName() { return "7dtd 计划任务命令执行"; }
-
-    @Override
-    public boolean isRetryable() { return true; }
-
-    @Override
-    public int getMaxRetryCount() { return 2; }
-
-    @Override
-    public long getDefaultTimeoutMs() { return 2 * 60 * 1000L; }
-
-    @Override
-    public TaskResult execute(TaskContext context, TaskPayload payload) throws Exception {
-        long instanceId = payload.getLong("instanceId", 0L);
-        if (instanceId <= 0) {
-            return TaskResult.failure("缺少有效的 instanceId");
+    /**
+     * 执行一条计划任务命令。
+     *
+     * @param instanceId  目标实例 ID
+     * @param command     要执行的命令(RCON / 广播文本)
+     * @param taskName    任务显示名(用于结果摘要)
+     * @return 执行结果摘要 Map(taskName / instanceId / command / output)
+     */
+    public Map<String, Object> execute(Long instanceId, String command, String taskName) {
+        if (instanceId == null || instanceId <= 0) {
+            throw new IllegalArgumentException("缺少有效的 instanceId");
         }
-        String command = payload.getString("command", null);
         if (command == null || command.isBlank()) {
-            return TaskResult.failure("缺少 command");
+            throw new IllegalArgumentException("缺少 command");
         }
-        String taskName = payload.getString("taskName", "scheduled");
-
-        context.reportProgress(40, "向实例 " + instanceId + " 发送命令: " + command);
-        CommandResult result = instanceQueryService.executeCommand(instanceId, command);
-        String output = result == null ? "ok" : String.valueOf(result);
-        context.reportProgress(100, "执行完成");
-
-        return TaskResult.success(Map.of(
-                "taskName", taskName,
-                "instanceId", instanceId,
-                "command", command,
-                "output", output));
-    }
-
-    @Override
-    public String getResultSummary(TaskResult result) {
-        if (!result.isSuccess()) {
-            return "计划任务执行失败: " + result.getMessage();
-        }
-        Object cmd = result.getData() == null ? null : result.getData().get("command");
-        return "计划任务执行成功: " + (cmd == null ? "" : cmd);
+        String output = instanceQueryService.executeCommand(instanceId, command);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("taskName", taskName == null ? "scheduled" : taskName);
+        result.put("instanceId", instanceId);
+        result.put("command", command);
+        result.put("output", output == null ? "" : output);
+        return result;
     }
 }
