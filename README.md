@@ -1,163 +1,70 @@
 # plugin-7dtd
 
-> GamePlatform 平台插件 — 七日杀 (7 Days to Die) 服务管理
+GamePlatform 平台的 7 Days to Die（七日杀）插件：以 [CSMM](https://github.com/CatalysmsServerManager/7-days-to-die-server-manager) 功能集为基准的全新实现（2026-08 推倒重建，见 [docs/adr/0001](docs/adr/0001-independent-repo-rebuild.md)）。
 
-[![gameCode](https://img.shields.io/badge/gameCode-sdtd-orange)]()
-[![version](https://img.shields.io/badge/version-1.0.0--SNAPSHOT-blue)]()
-[![form](https://img.shields.io/badge/form-%E5%AE%8C%E6%95%B4%E4%B8%89%E4%BB%B6%E5%A5%97-green)]()
+设计决策见 [CONTEXT.md](CONTEXT.md)（术语表）与 [docs/adr/](docs/adr/)（0001–0005）。
 
-## 形态
+## 功能（P0）
 
-完整三件套 (参考 `plugin-l4d2`):
-
-| 模块 | 说明 |
-|---|---|
-| `plugin-7dtd-core` | 核心模块: PF4J `SdtdPlugin` + `@Extension SdtdExtension` + 控制器 + `@ExtensionModel` 资源 + Vue3 前端 |
-| `plugin-7dtd-standalone` | 独立运行模块: Spring Boot 应用 + 宿主服务占位实现,脱离主应用调试 |
-
-## 目录结构
-
-```
-plugin-7dtd/
-├── pom.xml                                # 聚合父 POM
-├── README.md                              # 本文件
-├── plugin-7dtd-core/
-│   ├── pom.xml
-│   └── src/main/
-│       ├── java/com/gameplatform/plugin/sdtd/
-│       │   ├── SdtdPlugin.java            # PF4J 入口
-│       │   ├── SdtdExtension.java         # @Extension, GameEnhancementExtension
-│       │   ├── controller/
-│       │   │   ├── SdtdInfoController.java       # /api/plugin/sdtd/info
-│       │   │   └── SdtdServerConfigController.java # /api/plugin/sdtd/server-configs
-│       │   └── extension/
-│       │       ├── SdtdServerConfigSpec.java     # Spec POJO
-│       │       └── SdtdServerConfig.java         # @ExtensionModel(SHARED)
-│       └── resources/
-│           └── plugin.properties          # plugin.id / plugin.class / plugin.version ...
-│   └── frontend/                          # Vue3 + Vite 前端子应用
-│       ├── package.json
-│       ├── vite.config.ts
-│       ├── tsconfig.json
-│       ├── index.html
-│       └── src/
-│           ├── main.ts / App.vue
-│           ├── api/index.ts               # axios + 接口封装
-│           ├── router/index.ts            # 路由 path 与宿主菜单对齐
-│           ├── utils/runtime.ts           # detectMode() 三模式
-│           ├── styles/main.css
-│           └── views/                     # 7 个固定菜单 + NotFound
-└── plugin-7dtd-standalone/
-    ├── pom.xml
-    └── src/main/
-        ├── java/com/gameplatform/plugin/sdtd/standalone/
-        │   ├── StandaloneApplication.java          # Spring Boot 入口, 端口 8081
-        │   ├── controller/StandaloneInstanceController.java # /api/standalone/instances
-        │   └── service/
-        │       ├── StandaloneInstanceStore.java    # 内存实例存储
-        │       └── impl/
-        │           ├── StandaloneHostQueryService.java
-        │           ├── StandaloneInstanceQueryService.java
-        │           ├── StandaloneFileAccessService.java
-        │           └── StandaloneExtensionClient.java
-        └── resources/application.yml
-```
-
-## 快速开始
-
-### 1. 前置条件
-
-- JDK 17+
-- Maven 3.8+
-- Node.js 18+ (前端构建)
-- 主应用 `game-platform-plugin` 已发布到本地 Maven 仓库 / 私服
-  (或修改父 `pom.xml` 的 `<dependencyManagement>` 段,显式指定 version)
-
-### 2. 构建
-
-前端构建产物 (`frontend/dist`) 由 `plugin-7dtd-core/pom.xml` 在 Maven
-`prepare-package` 阶段**自动拷贝**进 JAR 的 `ui/` 目录 (宿主经 `getFrontendEntry()`
-从 `classpath:/ui/` 加载子应用)。无需手动拷贝。
-
-```bash
-# 1. 构建前端 (生成 frontend/dist/)
-cd frontend
-npm install
-npm run build
-
-# 2. 打包插件 (自动把 dist 拷进 JAR 的 ui/)
-cd ..
-mvn -DskipTests package
-```
-
-> 顺序要求: 必须先 `npm run build` 生成 `frontend/dist`,再 `mvn package`,
-> 否则 `maven-resources-plugin` 会因源目录不存在而失败。
-
-### 3. 接入主应用
-
-把 `plugin-7dtd-core/target/plugin-7dtd-core-1.0.0-SNAPSHOT.jar`
-(含 `ui/` 前端资源)放入主应用 `plugins/` 目录,重启主应用,验证:
-
-```bash
-curl http://<主应用>/api/pf4j/plugin/sdtd/manifest
-curl http://<主应用>/api/plugin/sdtd/info
-```
-
-### 4. standalone 独立运行
-
-```bash
-java -jar plugin-7dtd-standalone/target/plugin-7dtd-standalone-1.0.0-SNAPSHOT.jar
-# 浏览器访问 http://localhost:8081/ui/
-```
-
-## features 启用状态
-
-`SdtdExtension.getManifest()` 内的 `features` map 决定宿主 `buildDefaultMenus`
-生成哪些菜单 (gotchas §1)。**第一版三项 feature 已全部启用**:
-
-| feature | 状态 | 菜单 | path | requireInstance |
-|---|---|---|---|---|
-| `rcon=true` | ✅ 已启用 | RCON 控制台 | `/rcon` | true |
-| `mapManagement=true` | ✅ 已启用 | 地图管理 | `/maps` | true |
-| `mapManagement=true` | ✅ 已启用 | 地图中心 | `/map-center` | false |
-| `playerManagement=true` | ✅ 已启用 | 玩家统计 | `/player-stats` | true |
-
-前端 `frontend/src/router/index.ts` 已对齐上述全部 path (含 7 个固定菜单),
-点击菜单不会白屏 (gotchas §2)。接入主应用后,需最终核对路径与
-`backend/core/.../PluginFrameworkServiceImpl.buildDefaultMenus()` 实际输出一致。
-
-## 开发状态 (第一版)
-
-| 模块 | 状态 | 说明 |
+| 模块 | 说明 | 通信 |
 |---|---|---|
-| M1 服务器状态 / 血月 / 日志 | ✅ | `SdtdInstanceStatusController` 透传 + 解析 |
-| M2 RCON 控制台 | ✅ | `SdtdRconController` 透传宿主 (不分级不审计) |
-| M3 玩家管理 (档案/封禁/白名单/传送/事件) | ✅ | `SdtdPlayerProfile/BanRecord/WhitelistEntry/Teleport` 控制器 + 事件查询 |
-| M4 指令配置 + 钱包 + 执行决策 | ✅ | `SdtdCommandConfig/Wallet/Decision` 控制器 |
-| M5 计划任务调度 | ✅ | `SdtdTaskScheduler` + 宿主 `TaskHandler` |
-| M6 Discord | ⏭️ 跳过 | 第一版不实现 |
-| M7 modlet 文件管理 | ✅ | `SdtdModletController` + 自维护仓库清单 |
-| 前端三运行模式 + 路由对齐 | ✅ | wujie/dev/standalone,路由 path 与宿主菜单对齐 |
-| JAR 打包 (dist→ui) | ✅ | Maven `prepare-package` 自动拷贝 |
+| 仪表盘 | 运行状态 / FPS / 在线数 / 游戏内时间 / 血月 | 宿主 InstanceQueryService + 游戏 Web API（隧道） |
+| 控制台 | 命令执行 + 历史回显（内存环形缓冲 200 条） | 宿主 executeCommand |
+| 玩家管理 | 在线玩家（Web API 优先 / listplayers 回退）、踢出/封禁/解封、封禁与白名单记录（ExtensionClient） | 混合 |
+| 日志 | 实例日志查看 | 宿主 getInstanceLogs |
+| 事件记录 | 聊天/进出/击杀死亡，CSMM modlet HTTP 上报（ADR-0003） | modlet → 插件 ingest 端点 |
+| Modlet 管理 | Mods/ 目录列表、目录/zip 安装、启停、删除 | 宿主 InstanceFileService |
 
-### 仍需接入主应用后校准 / 补全
+P1/P2（定时任务、自定义命令、地图、经济、serverconfig.xml、备份等）见 ADR-0005 分层。
 
-1. **serverconfig.xml 真实路径**: `SdtdServerConfigService.SERVERCONFIG_PATH` 当前假定
-   `"serverconfig.xml"`,需按 `deployType` (Native/LinuxGSM/Docker) 校准相对实例根目录
-2. **CSMM modlet 协议字段**: `SdtdEventIngestController` 字段映射需对照 CSMM modlet 官方源码校准 (ADR-0002)
-3. **RCON 实现细节**: 当前为透传宿主 `InstanceQueryService.executeCommand`,需确认宿主是否提供原生 RCON 通道
-4. **存档备份**: 固定菜单含"备份还原",但插件后端 Backup 控制器尚未实现 (前端 `BackupView` 为占位)
-5. **standalone TaskService 注入**: 需确认主应用向插件子容器注入 `TaskService` bean (M5 依赖)
-6. **菜单路径最终校准**: 接入主应用后,核对 `router/index.ts` 的 path 与
-   `buildDefaultMenus()` 实际输出一致
-7. **modlet 仓库清单 URL**: `modlet-catalog.json` 内 3 个示例 URL 需用户核实可用性
+## 构建
 
-## 关键约束 (不可不知)
+前置：平台 SDK 安装到本地仓库（独立仓库构建规约，SDK 版本随平台仓库）：
 
-- 控制器路径必须以 `/api/plugin/sdtd/` 开头,否则路径冲突拒绝加载
-- `ExtensionClient` 绑定 pluginId,跨插件数据访问无例外
-- `InstanceFileService.relativePath` 禁止 `..`,越界抛 `IllegalArgumentException`
-- `update` 必须带读到的 `version` (乐观锁);并发改写需重新 `get`
-- `TaskHandler.execute` 循环必须检查 `isCancelled()` / `isTimeout()`
+```bash
+mvn -f D:/program/ai/gpm-workspace/game_platform_manger/backend/pom.xml -N install
+mvn -f D:/program/ai/gpm-workspace/game_platform_manger/backend/sdk/pom.xml install -DskipTests
+```
 
-详见 `docs/PLUGIN_DEV_GUIDE.md` (主应用仓库) 与本仓库 `.workbuddy/skills/gameplatform-plugin-dev/`。
+本仓库构建（前端产物自动打入 jar 的 ui/）：
+
+```bash
+cd frontend && npm install && npm run build && cd ..
+mvn -DskipTests package
+# 产物: plugin-7dtd-core/target/plugin-7dtd-core-1.0.0-SNAPSHOT.jar
+```
+
+改过 pom 后必须 `clean package`；Windows 编码已由 compiler 插件显式 UTF-8 固定。
+
+## 部署与热更新
+
+```bash
+# 平台仓库 scripts/ 下
+PLUGIN_ID=plugin-sdtd JAR_NAME=plugin-7dtd-core-1.0.0-SNAPSHOT.jar \
+  bash scripts/deploy-plugin.sh --skip-build --jar /path/to/plugin-7dtd-core-1.0.0-SNAPSHOT.jar
+```
+
+热部署保持 `purgeTasks=false`（保留任务/计划历史）；直接覆盖 jar 文件必须先 unload 再 load（Windows 文件锁）。
+
+## 前端开发调试
+
+```bash
+cd frontend && npm run dev   # http://localhost:3101，/api 代理到主应用 8080
+```
+
+- dev 模式无实例上下文，用 `?instanceId=<id>` 指定；
+- wujie 模式由主应用注入 instanceId/token（hash 路由）；
+- 菜单声明（`SdtdExtension.getMenus()`）与路由表必须严格对齐，否则白屏。
+
+## 事件系统前置条件
+
+1. 游戏端 `EACEnabled=false`，安装 CSMM-Patrons 等 modlet（插件内「Modlet 管理」可一键安装）；
+2. 游戏 `WebDashboardEnabled=true`（Web API 依赖），并在插件「仪表盘 → 连接配置」保存 Web 端口与 Token；
+3. modlet 上报端点 `POST /api/plugin/sdtd/events/ingest` 不带平台 JWT——若主应用安全配置拦截，需在主应用 SecurityConfig 放行该路径（宿主侧操作）。
+
+## 待真实服务器校准清单
+
+- Web API 认证方式（Basic authName/authToken 的确切取值来源）与 `getstats` FPS 解析正则；
+- RCON 命令格式与输出解析（`gettime`/`listplayers`/`ban add|remove|list`）随游戏版本漂移；
+- modlet 上报字段名（当前沿用旧实现的推测契约，见 ADR-0003）；
+- serverconfig.xml 相对路径（P1 接入时确认）。

@@ -1,108 +1,80 @@
-import { createRouter, createWebHashHistory, createWebHistory, type RouteRecordRaw } from 'vue-router';
-import { detectMode } from '@/utils/runtime';
+import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router'
+import type { RouteRecordRaw, Router } from 'vue-router'
 
 /**
- * 路由 path 必须与宿主 buildDefaultMenus 生成的菜单 path 严格对齐 (gotchas.md §2 / PLUGIN_DEV_GUIDE §11.1)。
- * features 三项全开 → 固定菜单 + 以下 feature 菜单:
- *   固定: 仪表盘 / 系统监控 / 服务器信息 / 服务器配置 / 重启管理 / 备份还原 / 日志
- *   /rcon              (features.rcon=true)
- *   /maps              (features.mapManagement=true, requireInstance=true)
- *   /map-center        (features.mapManagement=true, requireInstance=false)
- *   /player-stats      (features.playerManagement=true)
- *
- * 注: 实际 path 以主应用 buildDefaultMenus() 输出为准,接入后若有差异请校准。
+ * 路由表必须与后端 SdtdExtension.getMenus() 声明严格对齐（ADR-0001），
+ * 否则点击菜单白屏。
  */
-const routes: RouteRecordRaw[] = [
+export const routes: RouteRecordRaw[] = [
+  {
+    path: '/',
+    redirect: '/dashboard'
+  },
   {
     path: '/dashboard',
-    name: 'dashboard',
-    component: () => import('@/views/DashboardView.vue'),
-    meta: { title: '仪表盘', requireInstance: false },
+    name: 'Dashboard',
+    component: () => import('@/pages/Dashboard.vue'),
+    meta: { title: '仪表盘', icon: 'Odometer' }
   },
   {
-    path: '/system-monitor',
-    name: 'system-monitor',
-    component: () => import('@/views/SystemMonitorView.vue'),
-    meta: { title: '系统监控', requireInstance: true },
+    path: '/console',
+    name: 'Console',
+    component: () => import('@/pages/Console.vue'),
+    meta: { title: '控制台', icon: 'Monitor' }
   },
   {
-    path: '/server-info',
-    name: 'server-info',
-    component: () => import('@/views/ServerInfoView.vue'),
-    meta: { title: '服务器信息', requireInstance: true },
-  },
-  {
-    path: '/server-config',
-    name: 'server-config',
-    component: () => import('@/views/ServerConfigView.vue'),
-    meta: { title: '服务器配置', requireInstance: true },
-  },
-  {
-    path: '/restart',
-    name: 'restart',
-    component: () => import('@/views/RestartView.vue'),
-    meta: { title: '重启管理', requireInstance: true },
-  },
-  {
-    path: '/backup',
-    name: 'backup',
-    component: () => import('@/views/BackupView.vue'),
-    meta: { title: '备份还原', requireInstance: true },
+    path: '/players',
+    name: 'Players',
+    component: () => import('@/pages/Players.vue'),
+    meta: { title: '玩家管理', icon: 'User' }
   },
   {
     path: '/logs',
-    name: 'logs',
-    component: () => import('@/views/LogsView.vue'),
-    meta: { title: '日志', requireInstance: true },
-  },
-  // ---- features 菜单 (§11.1) ----
-  {
-    path: '/rcon',
-    name: 'rcon',
-    component: () => import('@/views/RconView.vue'),
-    meta: { title: 'RCON 控制台', requireInstance: true },
+    name: 'Logs',
+    component: () => import('@/pages/Logs.vue'),
+    meta: { title: '日志', icon: 'Document' }
   },
   {
-    path: '/maps',
-    name: 'maps',
-    component: () => import('@/views/MapsView.vue'),
-    meta: { title: '地图管理', requireInstance: true },
+    path: '/events',
+    name: 'Events',
+    component: () => import('@/pages/Events.vue'),
+    meta: { title: '事件记录', icon: 'Bell' }
   },
   {
-    path: '/map-center',
-    name: 'map-center',
-    component: () => import('@/views/MapCenterView.vue'),
-    meta: { title: '地图中心', requireInstance: false },
+    path: '/mods',
+    name: 'Mods',
+    component: () => import('@/pages/Mods.vue'),
+    meta: { title: 'Modlet 管理', icon: 'Box' }
   },
-  {
-    path: '/player-stats',
-    name: 'player-stats',
-    component: () => import('@/views/PlayerStatsView.vue'),
-    meta: { title: '玩家统计', requireInstance: true },
-  },
-  // 根路径重定向到仪表盘 (用命名路由, 避免 standalone base=/ui/ 下绝对路径重定向丢失前缀)
-  { path: '/', redirect: { name: 'dashboard' } },
-  // 404 兜底
   {
     path: '/:pathMatch(.*)*',
-    name: 'not-found',
-    component: () => import('@/views/NotFoundView.vue'),
-  },
-];
+    name: 'NotFound',
+    component: () => import('@/pages/NotFound.vue'),
+    meta: { title: '页面不存在' }
+  }
+]
 
-const mode = detectMode();
-const history =
-  mode === 'wujie'
+/**
+ * 创建路由实例
+ * @param props Wujie 传入的 props；可能包含 route 指定初始路由
+ */
+export function createPluginRouter(props: Record<string, any> = {}): Router {
+  const isWujie = typeof window !== 'undefined' && Boolean(window.__POWERED_BY_WUJIE__)
+
+  const history = isWujie
     ? createWebHashHistory()
-    : mode === 'dev'
-      ? createWebHistory('/')
-      : createWebHistory('/ui/');
+    : createWebHistory('/')
 
-const router = createRouter({ history, routes });
+  const router = createRouter({ history, routes })
 
-router.afterEach((to) => {
-  const title = (to.meta?.title as string) || '七日杀';
-  document.title = `${title} - 七日杀`;
-});
+  const initialRoute = props?.route
+  if (initialRoute && initialRoute !== '/') {
+    router.replace(initialRoute).catch(() => {
+      // 忽略重复导航错误
+    })
+  }
 
-export default router;
+  return router
+}
+
+export default createPluginRouter()

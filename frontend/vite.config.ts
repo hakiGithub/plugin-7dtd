@@ -1,37 +1,57 @@
-import { defineConfig } from 'vite';
-import vue from '@vitejs/plugin-vue';
-import { fileURLToPath, URL } from 'node:url';
-
-// 三运行模式参考 gotchas.md §3:
-//   wujie      -> 主应用微前端, hash 路由
-//   dev        -> 本地开发, base = '/'
-//   standalone -> 独立运行, base = '/ui/'
-// 详见 src/utils/runtime.ts
-const mode = process.env.SDTD_FRONTEND_MODE || 'auto';
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { resolve } from 'path'
+import AutoImport from 'unplugin-auto-import/vite'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    AutoImport({
+      imports: ['vue', 'vue-router', 'pinia'],
+      resolvers: [ElementPlusResolver()],
+      dts: 'src/auto-imports.d.ts'
+    }),
+    Components({
+      resolvers: [ElementPlusResolver()],
+      dts: 'src/components.d.ts'
+    })
+  ],
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
+      '@': resolve(__dirname, 'src')
+    }
   },
+  // 相对路径：Wujie 经不同 URL 加载子应用资源
+  base: './',
   server: {
-    port: 5173,
-    host: true,
-    // dev 模式: 主应用 API 经代理转发到主应用后端
+    host: '0.0.0.0',
+    port: 3101,
+    open: false,
+    cors: {
+      origin: true,
+      credentials: true,
+      methods: 'GET,POST,PUT,DELETE,OPTIONS',
+      allowedHeaders: 'Content-Type, Authorization'
+    },
     proxy: {
       '/api': {
-        target: process.env.SDTD_DEV_BACKEND || 'http://localhost:8080',
-        changeOrigin: true,
-      },
-    },
+        target: 'http://localhost:8080',
+        changeOrigin: true
+      }
+    }
   },
   build: {
     outDir: 'dist',
     emptyOutDir: true,
-    // 产物由 plugin-7dtd-core 打包进 JAR,放 src/main/resources/ui/
-    assetsDir: 'assets',
+    sourcemap: false
   },
-  base: mode === 'standalone' ? '/ui/' : '/',
-});
+  css: {
+    preprocessorOptions: {
+      scss: {
+        additionalData: `@use "@/styles/variables.scss" as *;`
+      }
+    }
+  }
+})

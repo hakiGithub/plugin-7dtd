@@ -1,270 +1,233 @@
-import axios, { type AxiosInstance } from 'axios';
-import { detectMode, getApiBase, getInitialProps } from '@/utils/runtime';
+/**
+ * SDTD 插件 API：与后端 /api/plugin/sdtd 控制器一一对应
+ */
+import api from './request'
 
-const apiBase = getApiBase();
+// ============ 信息 / 仪表盘 ============
 
-const http: AxiosInstance = axios.create({
-  baseURL: apiBase,
-  timeout: 15000,
-});
+export function getInfo() {
+  return api.get<Record<string, any>>('/info')
+}
 
-// 自动注入 token (wujie props 或 URL query)
-http.interceptors.request.use((config) => {
-  const { token } = getInitialProps();
-  if (token) {
-    config.headers = config.headers || {};
-    config.headers.Authorization = `Bearer ${token}`;
+export function getDashboard(instanceId: number) {
+  return api.get<Record<string, any>>(`/instances/${instanceId}/dashboard`)
+}
+
+export function getBloodMoon(instanceId: number) {
+  return api.get<Record<string, any>>(`/instances/${instanceId}/blood-moon`)
+}
+
+// ============ 控制台 / 日志 ============
+
+export function executeConsole(instanceId: number, command: string) {
+  return api.post<{ timestamp: number; command: string; output: string; error: boolean }>(
+    `/instances/${instanceId}/console`,
+    { command }
+  )
+}
+
+export function getConsoleHistory(instanceId: number, limit = 50) {
+  return api.get<
+    Array<{ timestamp: number; command: string; output: string; error: boolean }>
+  >(`/instances/${instanceId}/console/history`, { limit })
+}
+
+export function getLogs(instanceId: number, lines = 200) {
+  return api.get<{ lines: number; content: string[] }>(
+    `/instances/${instanceId}/logs`,
+    { lines }
+  )
+}
+
+// ============ 玩家管理 ============
+
+export function getPlayers(instanceId: number) {
+  return api.get<{ source: string; players: any[] }>(
+    `/instances/${instanceId}/players`
+  )
+}
+
+export function kickPlayer(instanceId: number, playerName: string, reason?: string) {
+  const query = reason ? `?reason=${encodeURIComponent(reason)}` : ''
+  return api.post<string>(
+    `/instances/${instanceId}/players/${encodeURIComponent(playerName)}/kick${query}`,
+    {}
+  )
+}
+
+export function getConnectionConfig(instanceId: number) {
+  return api.get<Record<string, any>>(`/instances/${instanceId}/connection-config`)
+}
+
+export function saveConnectionConfig(
+  instanceId: number,
+  data: { webPort?: number; authName?: string; authToken?: string; webDashboardUrl?: string }
+) {
+  return api.put<void>(`/instances/${instanceId}/connection-config`, data)
+}
+
+export interface BanRecord {
+  id: string
+  name: string
+  status: string
+  spec: {
+    instanceId: number
+    steamId: string
+    playerName: string
+    reason: string
+    minutes: number
+    bannedBy: string
+    bannedAt: number
+    unbannedAt: number
   }
-  return config;
-});
-
-// 统一响应处理: 解包宿主 Result 信封 { code, message, data }
-//   code === 0 || code === 200 → 返回 data (业务载荷)
-//   其他 code → reject, 由调用方 .catch 处理错误
-http.interceptors.response.use(
-  (response) => {
-    const body = response.data as {
-      code?: number;
-      message?: string;
-      msg?: string;
-      data?: unknown;
-    };
-    const isSuccessCode = body && typeof body === 'object' && 'code' in body
-      ? (body.code === 0 || body.code === 200)
-      : true;
-    if (!isSuccessCode) {
-      return Promise.reject(new Error(body.message || body.msg || '请求失败'));
-    }
-    return response;
-  },
-  (error) => Promise.reject(error),
-);
-
-export interface SdtdInfo {
-  gameCode: string;
-  gameName: string;
-  version: string;
-  description: string;
-  basePackage: string;
-  icon: string;
-  frontendEntry: string;
 }
 
-export interface SdtdFeatures {
-  rcon?: boolean;
-  mapManagement?: boolean;
-  playerManagement?: boolean;
-  [key: string]: unknown;
+export function banPlayer(instanceId: number, data: {
+  steamId: string
+  playerName?: string
+  minutes?: number
+  reason?: string
+  bannedBy?: string
+}) {
+  return api.post<BanRecord>(`/instances/${instanceId}/bans`, data)
 }
 
-export interface SdtdServerConfig {
-  id?: string;
-  name: string;
-  status?: string;
-  version?: number;
-  spec?: {
-    serverName?: string;
-    serverPassword?: string;
-    serverPort?: number;
-    webDashboardEnabled?: boolean;
-    maxPlayers?: number;
-    gameWorld?: string;
-    gameName?: string;
-    gameMode?: string;
-    difficulty?: number;
-    dayNightLength?: number;
-    zombiesRun?: number;
-    enemySenseRange?: number;
-    extra?: Record<string, unknown>;
-  };
+export function getBans(instanceId?: number) {
+  return api.get<BanRecord[]>('/bans', { instanceId })
 }
 
-export const api = {
-  mode: detectMode(),
+export function revokeBan(recordId: string) {
+  return api.post<string>(`/bans/${recordId}/revoke`, {})
+}
 
-  getInfo(): Promise<SdtdInfo> {
-    return http.get('/info').then((r) => r.data.data);
-  },
+export interface WhitelistEntry {
+  id: string
+  name: string
+  status: string
+  spec: {
+    instanceId: number
+    steamId: string
+    playerName: string
+    note: string
+    addedBy: string
+    addedAt: number
+  }
+}
 
-  getFeatures(): Promise<SdtdFeatures> {
-    return http.get('/info/features').then((r) => r.data.data);
-  },
+export function getWhitelist(instanceId?: number) {
+  return api.get<WhitelistEntry[]>('/whitelist', { instanceId })
+}
 
-  listServerConfigs(): Promise<SdtdServerConfig[]> {
-    return http.get('/server-configs').then((r) => r.data.data);
-  },
+export function addWhitelist(data: {
+  instanceId: number
+  steamId: string
+  playerName?: string
+  note?: string
+  addedBy?: string
+}) {
+  return api.post<WhitelistEntry>('/whitelist', data)
+}
 
-  getServerConfig(name: string): Promise<SdtdServerConfig> {
-    return http.get(`/server-configs/${name}`).then((r) => r.data.data);
-  },
+export function removeWhitelist(instanceId: number, steamId: string) {
+  return api.delete<void>('/whitelist', { instanceId, steamId })
+}
 
-  createServerConfig(body: { name: string; status?: string; spec?: SdtdServerConfig['spec'] }) {
-    return http.post('/server-configs', body).then((r) => r.data.data);
-  },
+// ============ 事件 ============
 
-  updateServerConfig(
-    name: string,
-    body: { version?: number; status?: string; spec?: SdtdServerConfig['spec'] },
-  ) {
-    return http.put(`/server-configs/${name}`, body).then((r) => r.data.data);
-  },
+export interface ChatEvent {
+  id: string
+  spec: {
+    instanceId: number
+    playerId: string
+    playerName: string
+    message: string
+    channel: string
+    gameTimestamp: number
+  }
+}
 
-  deleteServerConfig(name: string) {
-    return http.delete(`/server-configs/${name}`);
-  },
+export interface JoinLeaveEvent {
+  id: string
+  spec: {
+    instanceId: number
+    playerId: string
+    playerName: string
+    eventType: string
+    reason: string
+    gameTimestamp: number
+  }
+}
 
-  // ============= M1 服务器状态 =============
-  getInstanceStatus(instanceId: number) {
-    return http.get(`/instances/${instanceId}/status`).then((r) => r.data.data);
-  },
-  listPlayers(instanceId: number) {
-    return http.get(`/instances/${instanceId}/players`).then((r) => r.data.data);
-  },
-  getBloodMoon(instanceId: number) {
-    return http.get(`/instances/${instanceId}/blood-moon`).then((r) => r.data.data);
-  },
-  getInstanceLogs(instanceId: number, lines = 200) {
-    return http.get(`/instances/${instanceId}/logs`, { params: { lines } }).then((r) => r.data.data);
-  },
+export interface KillDeathEvent {
+  id: string
+  spec: {
+    instanceId: number
+    killerId: string
+    killerName: string
+    victimId: string
+    victimName: string
+    weapon: string
+    damageType: string
+    suicide: boolean
+    gameTimestamp: number
+  }
+}
 
-  // ============= M1 地图中心 =============
-  getWebDashboard(instanceId: number) {
-    return http.get(`/web-dashboard/instance/${instanceId}`).then((r) => r.data.data);
-  },
-  saveWebDashboard(instanceId: number, body: Record<string, unknown>) {
-    return http.put(`/web-dashboard/instance/${instanceId}`, body).then((r) => r.data.data);
-  },
+export function getChatEvents(instanceId: number, limit = 100) {
+  return api.get<ChatEvent[]>('/events/chat', { instanceId, limit })
+}
 
-  // ============= M2 RCON 透传 =============
-  rconExecute(instanceId: number, command: string) {
-    return http.post('/rcon/execute', { instanceId, command }).then((r) => r.data.data);
-  },
-  rconInfo(instanceId: number) {
-    return http.post('/rcon/info', { instanceId }).then((r) => r.data.data);
-  },
+export function getJoinLeaveEvents(instanceId: number, eventType?: string, limit = 100) {
+  return api.get<JoinLeaveEvent[]>('/events/join-leave', { instanceId, eventType, limit })
+}
 
-  // ============= M3 玩家管理 =============
-  listPlayerProfiles() {
-    return http.get('/players').then((r) => r.data.data);
-  },
-  getPlayerProfile(steamId: string) {
-    return http.get(`/players/${steamId}`).then((r) => r.data.data);
-  },
-  upsertPlayerProfile(body: Record<string, unknown>) {
-    return http.post('/players', body).then((r) => r.data.data);
-  },
-  addPlaytime(steamId: string, minutes: number) {
-    return http.post(`/players/${steamId}/playtime`, { minutes }).then((r) => r.data.data);
-  },
-  listBans() {
-    return http.get('/players/bans').then((r) => r.data.data);
-  },
-  createBan(body: Record<string, unknown>) {
-    return http.post('/players/bans', body).then((r) => r.data.data);
-  },
-  deleteBan(name: string, unban = false, instanceId?: number) {
-    return http.delete(`/players/bans/${name}`, { params: { unban, instanceId } });
-  },
-  banExecute(instanceId: number, target: string, minutes: number, reason: string) {
-    return http.post('/players/bans/execute', { instanceId, target, minutes, reason }).then((r) => r.data.data);
-  },
-  listWhitelist() {
-    return http.get('/players/whitelist').then((r) => r.data.data);
-  },
-  createWhitelist(body: Record<string, unknown>) {
-    return http.post('/players/whitelist', body).then((r) => r.data.data);
-  },
-  deleteWhitelist(name: string, removeFromServer = false, instanceId?: number) {
-    return http.delete(`/players/whitelist/${name}`, { params: { remove: removeFromServer, instanceId } });
-  },
-  whitelistExecute(instanceId: number, steamId: string) {
-    return http.post('/players/whitelist/execute', { instanceId, steamId }).then((r) => r.data.data);
-  },
-  teleport(instanceId: number, playerName: string, x: number, y: number, z: number) {
-    return http.post('/players/teleport', { instanceId, playerName, x, y, z }).then((r) => r.data.data);
-  },
-  queryChat(instanceId: number, params: Record<string, unknown> = {}) {
-    return http.get('/events/chat', { params: { instanceId, ...params } }).then((r) => r.data.data);
-  },
-  queryJoinLeave(instanceId: number, params: Record<string, unknown> = {}) {
-    return http.get('/events/join-leave', { params: { instanceId, ...params } }).then((r) => r.data.data);
-  },
-  queryKillDeath(instanceId: number, params: Record<string, unknown> = {}) {
-    return http.get('/events/kill-death', { params: { instanceId, ...params } }).then((r) => r.data.data);
-  },
+export function getKillDeathEvents(instanceId: number, limit = 100) {
+  return api.get<KillDeathEvent[]>('/events/kill-death', { instanceId, limit })
+}
 
-  // ============= M4 指令 + 经济 =============
-  listCommands() {
-    return http.get('/commands').then((r) => r.data.data);
-  },
-  createCommand(body: Record<string, unknown>) {
-    return http.post('/commands', body).then((r) => r.data.data);
-  },
-  updateCommand(name: string, body: Record<string, unknown>) {
-    return http.put(`/commands/${name}`, body).then((r) => r.data.data);
-  },
-  deleteCommand(name: string) {
-    return http.delete(`/commands/${name}`);
-  },
-  listWallets() {
-    return http.get('/wallets').then((r) => r.data.data);
-  },
-  getWallet(steamId: string) {
-    return http.get(`/wallets/${steamId}`).then((r) => r.data.data);
-  },
-  deposit(steamId: string, amount: number, playerName?: string) {
-    return http.post(`/wallets/${steamId}/deposit`, { amount }, { params: { playerName } }).then((r) => r.data.data);
-  },
-  deduct(steamId: string, amount: number, playerName?: string) {
-    return http.post(`/wallets/${steamId}/deduct`, { amount }, { params: { playerName } }).then((r) => r.data.data);
-  },
+// ============ Modlet 管理 ============
 
-  // ============= M5 计划任务 =============
-  listScheduledTasks() {
-    return http.get('/scheduled-tasks').then((r) => r.data.data);
-  },
-  createScheduledTask(body: Record<string, unknown>) {
-    return http.post('/scheduled-tasks', body).then((r) => r.data.data);
-  },
-  updateScheduledTask(name: string, body: Record<string, unknown>) {
-    return http.put(`/scheduled-tasks/${name}`, body).then((r) => r.data.data);
-  },
-  deleteScheduledTask(name: string) {
-    return http.delete(`/scheduled-tasks/${name}`);
-  },
-  triggerScheduledTask(name: string) {
-    return http.post(`/scheduled-tasks/${name}/trigger`).then((r) => r.data.data);
-  },
+export interface InstalledModlet {
+  dirName: string
+  name: string
+  version: string
+  author: string
+  description: string
+  enabled: boolean
+}
 
-  // ============= M7 modlet 管理 =============
-  listModlets(instanceId: number) {
-    return http.get('/mods', { params: { instanceId } }).then((r) => r.data.data);
-  },
-  listModletCatalog() {
-    return http.get('/mods/catalog').then((r) => r.data.data);
-  },
-  uploadModlet(instanceId: number, file: File, modletName?: string) {
-    const form = new FormData();
-    form.append('file', file);
-    if (modletName) form.append('modletName', modletName);
-    return http.post('/mods/upload', form, {
-      params: { instanceId },
-      headers: { 'Content-Type': 'multipart/form-data' },
-    }).then((r) => r.data.data);
-  },
-  installModlet(instanceId: number, catalogId: string) {
-    return http.post('/mods/install', null, { params: { instanceId, catalogId } }).then((r) => r.data.data);
-  },
-  deleteModlet(instanceId: number, name: string) {
-    return http.delete(`/mods/${name}`, { params: { instanceId } });
-  },
-  enableModlet(instanceId: number, name: string) {
-    return http.post(`/mods/${name}/enable`, null, { params: { instanceId } }).then((r) => r.data.data);
-  },
-  disableModlet(instanceId: number, name: string) {
-    return http.post(`/mods/${name}/disable`, null, { params: { instanceId } }).then((r) => r.data.data);
-  },
-  getModletInfo(instanceId: number, name: string) {
-    return http.get(`/mods/${name}/info`, { params: { instanceId } }).then((r) => r.data.data);
-  },
-};
+export interface CatalogEntry {
+  name: string
+  version: string
+  description: string
+  author: string
+  downloadUrl: string
+}
+
+export function getMods(instanceId: number) {
+  return api.get<InstalledModlet[]>(`/instances/${instanceId}/mods`)
+}
+
+export function getCatalog() {
+  return api.get<CatalogEntry[]>('/mods/catalog')
+}
+
+export function installFromCatalog(instanceId: number, name: string) {
+  return api.post<InstalledModlet>(`/instances/${instanceId}/mods/install-catalog`, { name })
+}
+
+export function installFromUpload(instanceId: number, file: File) {
+  return api.upload<InstalledModlet>(`/instances/${instanceId}/mods/install-upload`, file)
+}
+
+export function enableMod(instanceId: number, dirName: string) {
+  return api.post<void>(`/instances/${instanceId}/mods/${encodeURIComponent(dirName)}/enable`, {})
+}
+
+export function disableMod(instanceId: number, dirName: string) {
+  return api.post<void>(`/instances/${instanceId}/mods/${encodeURIComponent(dirName)}/disable`, {})
+}
+
+export function deleteMod(instanceId: number, dirName: string) {
+  return api.delete<void>(`/instances/${instanceId}/mods/${encodeURIComponent(dirName)}`)
+}

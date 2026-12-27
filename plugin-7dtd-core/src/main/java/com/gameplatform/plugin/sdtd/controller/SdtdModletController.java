@@ -1,109 +1,92 @@
 package com.gameplatform.plugin.sdtd.controller;
 
 import com.gameplatform.common.result.Result;
+import com.gameplatform.plugin.sdtd.SdtdConstants;
 import com.gameplatform.plugin.sdtd.service.SdtdModletService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import lombok.Data;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import java.util.Map;
 
 /**
- * M7 modlet 文件管理控制器。
+ * Modlet 管理接口：Mods/ 目录列表、目录安装、上传安装、启停、删除、详情
  * <p>
- * 操作游戏服务器 Mods/ 目录。路径前缀 {@code /api/plugin/sdtd/mods}。
- * 部署走 Java 解压 + 逐文件上传(ADR-0005 实施修正: SPI 不暴露远程绝对路径,远程 unzip 暂缓)。
- * </p>
+ * modlet 是事件系统的前置条件（ADR-0003），游戏端需关闭 EAC 后安装 CSMM-Patrons 等 modlet。
+ *
+ * @author GamePlatform
+ * @version 1.0.0
  */
 @RestController
-@RequestMapping("/api/plugin/sdtd/mods")
+@RequestMapping(SdtdConstants.API_PREFIX)
+@RequiredArgsConstructor
 public class SdtdModletController {
 
     private final SdtdModletService modletService;
 
-    @Autowired
-    public SdtdModletController(SdtdModletService modletService) {
-        this.modletService = modletService;
-    }
-
-    @GetMapping
-    public Result<List<Map<String, Object>>> list(@RequestParam long instanceId) {
+    @GetMapping("/instances/{instanceId}/mods")
+    public Result<List<SdtdModletService.InstalledModlet>> list(@PathVariable long instanceId) {
         return Result.success(modletService.listInstalled(instanceId));
     }
 
-    @GetMapping("/catalog")
-    public Result<List<SdtdModletService.CatalogItem>> catalog() {
-        return Result.success(modletService.listCatalog());
+    @GetMapping("/mods/catalog")
+    public Result<List<SdtdModletService.CatalogEntry>> catalog() {
+        return Result.success(modletService.catalog());
     }
 
-    @PostMapping("/upload")
-    public Result<?> upload(@RequestParam long instanceId,
-                                    @RequestParam(required = false) String modletName,
-                                    @RequestParam("file") MultipartFile file) {
-        try {
-            String name = modletService.deployZip(instanceId, file, modletName);
-            return Result.success(Map.of("deployed", true, "name", name));
-        } catch (Exception e) {
-            return Result.fail(e.getMessage() != null ? e.getMessage() : "服务器内部错误");
-        }
+    @PostMapping("/instances/{instanceId}/mods/install-catalog")
+    public Result<SdtdModletService.InstalledModlet> installFromCatalog(
+            @PathVariable long instanceId, @RequestBody CatalogInstallRequest request) {
+        return Result.success(modletService.installFromCatalog(instanceId, request.getName()));
     }
 
-    @PostMapping("/install")
-    public Result<?> installFromCatalog(@RequestParam long instanceId,
-                                                @RequestParam String catalogId) {
-        try {
-            String name = modletService.installFromCatalog(instanceId, catalogId);
-            return Result.success(Map.of("installed", true, "name", name));
-        } catch (Exception e) {
-            return Result.fail(e.getMessage() != null ? e.getMessage() : "服务器内部错误");
-        }
+    @PostMapping(value = "/instances/{instanceId}/mods/install-upload",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<SdtdModletService.InstalledModlet> installFromUpload(
+            @PathVariable long instanceId, @RequestParam("file") MultipartFile file) {
+        return Result.success(modletService.installFromUpload(instanceId, file));
     }
 
-    @DeleteMapping("/{name}")
-    public Result<?> delete(@RequestParam long instanceId,
-                                    @PathVariable String name) {
-        try {
-            modletService.deleteModlet(instanceId, name);
-            return Result.success();
-        } catch (Exception e) {
-            return Result.fail(e.getMessage() != null ? e.getMessage() : "服务器内部错误");
-        }
+    @PostMapping("/instances/{instanceId}/mods/{dirName}/enable")
+    public Result<Void> enable(@PathVariable long instanceId, @PathVariable String dirName) {
+        modletService.setEnabled(instanceId, dirName, true);
+        return Result.success();
     }
 
-    @PostMapping("/{name}/enable")
-    public Result<?> enable(@RequestParam long instanceId,
-                                    @PathVariable String name) {
-        try {
-            modletService.enableModlet(instanceId, name);
-            return Result.success(Map.of("enabled", true, "name", name));
-        } catch (Exception e) {
-            return Result.fail(e.getMessage() != null ? e.getMessage() : "服务器内部错误");
-        }
+    @PostMapping("/instances/{instanceId}/mods/{dirName}/disable")
+    public Result<Void> disable(@PathVariable long instanceId, @PathVariable String dirName) {
+        modletService.setEnabled(instanceId, dirName, false);
+        return Result.success();
     }
 
-    @PostMapping("/{name}/disable")
-    public Result<?> disable(@RequestParam long instanceId,
-                                    @PathVariable String name) {
-        try {
-            modletService.disableModlet(instanceId, name);
-            return Result.success(Map.of("enabled", false, "name", name));
-        } catch (Exception e) {
-            return Result.fail(e.getMessage() != null ? e.getMessage() : "服务器内部错误");
-        }
+    @DeleteMapping("/instances/{instanceId}/mods/{dirName}")
+    public Result<Void> delete(@PathVariable long instanceId, @PathVariable String dirName) {
+        modletService.delete(instanceId, dirName);
+        return Result.success();
     }
 
-    @GetMapping("/{name}/info")
-    public Result<?> info(@RequestParam long instanceId,
-                                  @PathVariable String name) {
-        SdtdModletService.ModInfo info = modletService.parseModInfo(instanceId, name, true);
-        if (info == null) {
-            // 可能是禁用态
-            info = modletService.parseModInfo(instanceId, name, false);
+    @GetMapping("/instances/{instanceId}/mods/{dirName}/info")
+    public Result<SdtdModletService.ModInfo> info(@PathVariable long instanceId,
+                                                  @PathVariable String dirName) {
+        SdtdModletService.ModInfo modInfo = modletService.modInfo(instanceId, dirName);
+        if (modInfo == null) {
+            return Result.fail("无法读取 ModInfo.xml: " + dirName);
         }
-        if (info == null) {
-            return Result.fail("未找到 ModInfo.xml");
-        }
-        return Result.success(info);
+        return Result.success(modInfo);
+    }
+
+    /** 目录安装请求体 */
+    @Data
+    public static class CatalogInstallRequest {
+        private String name;
     }
 }

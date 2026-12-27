@@ -1,13 +1,5 @@
-# Playwright / Node
 node_modules/
-package-lock.json
-
-# 生成的测试产物
 test-results/
 playwright-report/
 blob-report/
-.cache/
-
-# 临时运行日志
-run*.log
-*.log
+.playwright/
