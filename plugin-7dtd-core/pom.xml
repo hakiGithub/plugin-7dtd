@@ -9,6 +9,7 @@
         <groupId>io.github.hakigithub</groupId>
         <artifactId>plugin-7dtd</artifactId>
         <version>1.0.0</version>
+        <relativePath>../pom.xml</relativePath>
     </parent>
 
     <artifactId>plugin-7dtd-core</artifactId>
@@ -43,6 +44,7 @@
         <dependency>
             <groupId>org.pf4j</groupId>
             <artifactId>pf4j</artifactId>
+            <version>${pf4j.version}</version>
             <scope>provided</scope>
         </dependency>
 
@@ -62,6 +64,13 @@
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Lombok：provided，由宿主子容器外编译期使用，不打进插件 JAR -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
             <scope>provided</scope>
         </dependency>
 

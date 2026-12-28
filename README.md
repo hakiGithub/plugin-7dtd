@@ -57,12 +57,7 @@
 ### 环境要求
 
 - JDK 17+、Maven 3.8+、Node.js 18+
-- 本仓库聚合 POM 继承 `io.github.hakigithub:gpm-parent:1.0.0-SNAPSHOT`，首次构建前必须先安装平台父 POM 与 SDK 到本地 Maven 仓库：
-
-  ```powershell
-  mvn -f ..\game_platform_manger\backend\pom.xml -N install
-  mvn -f ..\game_platform_manger\backend\sdk\pom.xml install -DskipTests
-  ```
+- 本仓库为**无平台父 POM 继承**的独立聚合 POM，不依赖 `gpm-parent`。插件 SDK `io.github.hakigithub:gpm-plugin:1.0.0`（`provided`，传递包含 `gpm-api`）已从 Maven Central 发布，构建时直接在线解析，**无需先在主平台仓库本地 install 父 POM 或 SDK**。
 
 ### 打包步骤
 
@@ -89,7 +84,7 @@ mvn clean package
 
 ### GitHub Actions 自动构建
 
-仓库内置 [`.github/workflows/build.yml`](.github/workflows/build.yml)。push 到 `main`/`master`、Pull Request 或手动触发时，CI 会检出公开的主仓库源码安装 SDK，构建前端、运行单元测试并执行 `mvn clean package`，最后把 `plugin-7dtd-core/target/plugin-7dtd-core-1.0.0.jar` 作为 Artifact `plugin-7dtd-jar` 上传（保留 30 天）；推送 `v*` 标签时还会创建 GitHub Release 并附上 JAR。
+仓库内置 [`.github/workflows/build.yml`](.github/workflows/build.yml)。push 到 `main`/`master`、Pull Request 或手动触发时，CI 会直接从 Maven Central 拉取已发布的 GamePlatform SDK，构建前端、运行单元测试并执行 `mvn clean package`，最后把 `plugin-7dtd-core/target/plugin-7dtd-core-1.0.0.jar` 作为 Artifact `plugin-7dtd-jar` 上传（保留 30 天）；推送 `v*` 标签时还会创建 GitHub Release 并附上 JAR。
 
 下载 Artifact 后放入主平台 `game_platform_manger/backend/plugins/`（或用 `scripts/deploy-plugin.sh` 热部署），即可在「插件扩展台」加载。
 
@@ -126,7 +121,7 @@ npm run dev    # http://localhost:3101，/api 代理到主平台 http://localhos
 
 ```text
 plugin-7dtd/
-├── pom.xml                              # 聚合父 POM（继承 gpm-parent）
+├── pom.xml                              # 独立聚合父 POM（不继承 gpm-parent，管理依赖与插件版本）
 ├── plugin-7dtd-core/                    # PF4J 插件后端
 │   ├── pom.xml                          # 含 copy-frontend-ui（frontend/dist -> ui/）配置
 │   └── src/
